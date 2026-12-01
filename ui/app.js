@@ -1143,6 +1143,21 @@ function demo(cmd, data) {
   if (cmd === "stop" && state.running) setTimeout(() => window.__victory({ type: "exited", kind: state.running.kind, code: 1, seconds: (Date.now() - state.running.since) / 1000 }), 500);
 }
 
+function ambientClock(fps) {
+  let last = performance.now();
+  setInterval(() => {
+    const now = performance.now();
+    const dt = now - last;
+    last = now;
+    for (const a of document.getAnimations()) {
+      if (!(a instanceof CSSAnimation) || a.effect.getTiming().iterations !== Infinity) continue;
+      if (a.playbackRate !== 0) a.playbackRate = 0;
+      if (a.playState === "running") a.currentTime += dt;
+    }
+  }, 1000 / fps);
+}
+ambientClock(60);
+
 send("shown");
 setTimeout(() => {
   step("Starting up", 8);
