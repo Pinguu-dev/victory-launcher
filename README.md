@@ -130,6 +130,21 @@ pinguu-launcher.exe --root D:\client-test                 (Optionen → Update-Q
 Or write `{"update_url": "http://127.0.0.1:8000/manifest.json"}` into `D:\client-test\launcher.json` before the
 first start.
 
+## Command line
+
+Everything the window does is also there without a window, for scripts and shortcuts. The output goes to stdout,
+the exit code is 0 on success.
+
+```text
+pinguu-launcher.exe --cli update                 check the update source and install what changed (and the launcher)
+pinguu-launcher.exe --cli preload                make every listed pipeline, then record this build as preloaded
+pinguu-launcher.exe --cli play                   preload first if this build was not preloaded, then play
+pinguu-launcher.exe --cli publish [--yes]        preview a publish with publisher.json; --yes publishes it
+    [--folder <dir> | --repo <owner/name>] [--source <bin dir>] [--launcher <exe>] [--notes <text>]
+```
+
+`--root <dir>` works with every command. Without `--yes`, `publish` only hashes and prints the preview.
+
 ## Tests
 
 `cargo test` covers the `options.ini`/`settings.ini` round trips (comments kept byte for byte), manifest planning,
