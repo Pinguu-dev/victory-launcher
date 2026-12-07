@@ -145,18 +145,63 @@ function select(options, current, onChange) {
   return element;
 }
 
+function placePill(box, animate) {
+  const pill = $(".pill", box);
+  const on = $("button.on", box);
+  if (!pill) return;
+  if (!on || !on.offsetWidth) { pill.style.opacity = 0; return; }
+  if (!animate) pill.style.transition = "none";
+  pill.style.opacity = 1;
+  pill.style.left = on.offsetLeft + "px";
+  pill.style.width = on.offsetWidth + "px";
+  if (!animate) requestAnimationFrame(() => { pill.style.transition = ""; });
+}
+
 function segmented(options, current, onChange) {
   const box = h("div", "seg");
+  box.appendChild(h("i", "pill"));
   options.forEach(([value, label]) => {
     const button = h("button", value === current ? "on" : "", label);
     button.addEventListener("click", () => {
       if (button.classList.contains("on")) return;
       $$("button", box).forEach(other => other.classList.toggle("on", other === button));
+      placePill(box, true);
       onChange(value);
     });
     box.appendChild(button);
   });
+  requestAnimationFrame(() => placePill(box, false));
   return box;
+}
+
+const CHEV_L = `<svg viewBox="0 0 24 24"><path d="M14.5 6l-6 6 6 6"/></svg>`;
+const CHEV_R = `<svg viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6"/></svg>`;
+
+function stepper(options, current, onChange, wide) {
+  const values = options.map(option => Array.isArray(option) ? option : [option, option]);
+  if (current !== undefined && current !== null && !values.some(([value]) => value === current)) values.push([current, `${current} (current)`]);
+  const box = h("div", "stepper" + (wide ? " wide" : ""));
+  box.innerHTML = `<button aria-label="Previous">${CHEV_L}</button><div class="val"><span></span></div><button aria-label="Next">${CHEV_R}</button>`;
+  let index = Math.max(0, values.findIndex(([value]) => value === current));
+  $(".val span", box).textContent = values[index][1];
+  const move = step => {
+    index = (index + step + values.length) % values.length;
+    const val = $(".val", box);
+    val.innerHTML = "";
+    val.appendChild(h("span", step > 0 ? "in-r" : "in-l", values[index][1]));
+    onChange(values[index][0]);
+  };
+  const [prev, next] = $$("button", box);
+  prev.addEventListener("click", () => move(-1));
+  next.addEventListener("click", () => move(1));
+  return box;
+}
+
+function choice(options, current, onChange, compact) {
+  const values = options.map(option => Array.isArray(option) ? option : [option, option]);
+  const chars = values.reduce((n, [, label]) => n + String(label).length, 0);
+  if (!compact && values.length <= 4 && chars <= 30 && values.some(([value]) => value === current)) return segmented(values, current, onChange);
+  return stepper(values, current, onChange, !compact && chars > 60);
 }
 
 function setupChrome() {

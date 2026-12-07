@@ -1,6 +1,8 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::mpsc;
+use std::time::Instant;
 
 use serde::{Deserialize, Serialize};
 
@@ -180,26 +182,7 @@ pub fn install(
         ..Progress::default()
     };
     progress(&state);
-    for entry in &unique {
-        state.file = entry.path.clone();
-        progress(&state);
-        let url = manifest::resolve_url(&ready.manifest_url, &entry.url);
-        let expected = Expected { size: entry.size, sha256: &entry.sha256 };
-        let mut last = std::time::Instant::now();
-        let base = state.done_bytes;
-        let mut got = 0u64;
-        fetch::download(&url, &temp.join(&entry.sha256), &expected, cancel, &mut |bytes| {
-            got += bytes;
-            state.done_bytes = base + got.min(entry.size);
-            if last.elapsed().as_millis() >= 200 {
-                last = std::time::Instant::now();
-                progress(&state);
-            }
-        })?;
-        state.done_bytes = base + entry.size;
-        state.files_done += 1;
-        progress(&state);
-    }
+    download_all(&unique, &ready.manifest_url, &temp, cancel, &mut state, progress)?;
     if game_running() {
         return Err(GAME_RUNNING.into());
     }
@@ -245,6 +228,84 @@ pub fn install(
     state.file.clear();
     progress(&state);
     Ok(placed)
+}
+
+const PARALLEL_DOWNLOADS: usize = 6;
+
+enum Event {
+    Started(String),
+    Bytes(u64),
+    Finished(u64),
+    Failed(String),
+}
+
+fn download_all(
+    entries: &[&FileEntry],
+    manifest_url: &str,
+    temp: &Path,
+    cancel: &AtomicBool,
+    state: &mut Progress,
+    progress: &mut dyn FnMut(&Progress),
+) -> Result<(), String> {
+    let next = AtomicUsize::new(0);
+    let stop = AtomicBool::new(false);
+    let (sender, receiver) = mpsc::channel::<Event>();
+    let mut failure: Option<String> = None;
+    std::thread::scope(|scope| {
+        for _ in 0..PARALLEL_DOWNLOADS.min(entries.len()) {
+            let sender = sender.clone();
+            let (next, stop) = (&next, &stop);
+            scope.spawn(move || {
+                while !stop.load(Ordering::Relaxed) && !cancel.load(Ordering::Relaxed) {
+                    let Some(entry) = entries.get(next.fetch_add(1, Ordering::Relaxed)) else { break };
+                    let _ = sender.send(Event::Started(entry.path.clone()));
+                    let url = manifest::resolve_url(manifest_url, &entry.url);
+                    let expected = Expected { size: entry.size, sha256: &entry.sha256 };
+                    let mut got = 0u64;
+                    let result = fetch::download(&url, &temp.join(&entry.sha256), &expected, cancel, &mut |bytes| {
+                        got += bytes;
+                        let _ = sender.send(Event::Bytes(bytes));
+                    });
+                    match result {
+                        Ok(()) => {
+                            let _ = sender.send(Event::Finished(entry.size.saturating_sub(got)));
+                        }
+                        Err(reason) => {
+                            stop.store(true, Ordering::Relaxed);
+                            let _ = sender.send(Event::Failed(reason));
+                            break;
+                        }
+                    }
+                }
+            });
+        }
+        drop(sender);
+        let mut last = Instant::now();
+        for event in receiver {
+            let mut now = false;
+            match event {
+                Event::Started(path) => state.file = path,
+                Event::Bytes(bytes) => state.done_bytes = (state.done_bytes + bytes).min(state.total_bytes),
+                Event::Finished(rest) => {
+                    state.done_bytes = (state.done_bytes + rest).min(state.total_bytes);
+                    state.files_done += 1;
+                    now = state.files_done == state.files_total;
+                }
+                Event::Failed(reason) => {
+                    failure.get_or_insert(reason);
+                }
+            }
+            if now || last.elapsed().as_millis() >= 200 {
+                last = Instant::now();
+                progress(state);
+            }
+        }
+    });
+    match failure {
+        Some(reason) => Err(reason),
+        None if cancel.load(Ordering::Relaxed) => Err("cancelled".into()),
+        None => Ok(()),
+    }
 }
 
 fn place(source: &Path, target: &Path) -> Result<(), String> {

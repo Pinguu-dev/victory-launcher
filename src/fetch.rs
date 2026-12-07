@@ -11,7 +11,13 @@ use sha2::{Digest, Sha256};
 use crate::hashing::hex;
 use crate::manifest::is_remote;
 
+static AGENT: LazyLock<ureq::Agent> = LazyLock::new(new_agent);
+
 fn agent() -> ureq::Agent {
+    AGENT.clone()
+}
+
+fn new_agent() -> ureq::Agent {
     ureq::Agent::config_builder()
         .timeout_connect(Some(Duration::from_secs(15)))
         .timeout_recv_response(Some(Duration::from_secs(30)))
@@ -152,32 +158,6 @@ fn open_remote(url: &str) -> Result<ureq::http::Response<ureq::Body>, String> {
     agent().get(url).call().map_err(describe)
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn github_urls() {
-        assert_eq!(
-            github_asset("https://github.com/o/r/releases/latest/download/manifest.json"),
-            Some(GithubAsset { repo: "o/r".into(), tag: None, name: "manifest.json".into() })
-        );
-        assert_eq!(
-            github_asset("https://github.com/o/r/releases/download/build-3/abc"),
-            Some(GithubAsset { repo: "o/r".into(), tag: Some("build-3".into()), name: "abc".into() })
-        );
-        assert_eq!(github_asset("https://github.com/o/r/archive/main.zip"), None);
-        assert_eq!(github_asset("https://example.com/o/r/releases/latest/download/x"), None);
-        assert_eq!(github_asset("https://github.com/o/r/releases/download//x"), None);
-    }
-
-    #[test]
-    fn token_mask() {
-        assert_eq!(unhex("0aff"), Some(vec![0x0a, 0xff]));
-        assert_eq!(unhex("0af"), None);
-    }
-}
-
 fn describe(error: ureq::Error) -> String {
     match error {
         ureq::Error::StatusCode(code) => format!("HTTP {code}"),
@@ -257,4 +237,30 @@ fn stream(url: &str, partial: &Path, expected: &Expected, cancel: &AtomicBool, p
         return Err(format!("{url}: checksum does not match"));
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn github_urls() {
+        assert_eq!(
+            github_asset("https://github.com/o/r/releases/latest/download/manifest.json"),
+            Some(GithubAsset { repo: "o/r".into(), tag: None, name: "manifest.json".into() })
+        );
+        assert_eq!(
+            github_asset("https://github.com/o/r/releases/download/build-3/abc"),
+            Some(GithubAsset { repo: "o/r".into(), tag: Some("build-3".into()), name: "abc".into() })
+        );
+        assert_eq!(github_asset("https://github.com/o/r/archive/main.zip"), None);
+        assert_eq!(github_asset("https://example.com/o/r/releases/latest/download/x"), None);
+        assert_eq!(github_asset("https://github.com/o/r/releases/download//x"), None);
+    }
+
+    #[test]
+    fn token_mask() {
+        assert_eq!(unhex("0aff"), Some(vec![0x0a, 0xff]));
+        assert_eq!(unhex("0af"), None);
+    }
 }

@@ -121,7 +121,7 @@ fn main() {
     };
     let window = WindowBuilder::new()
         .with_title(title)
-        .with_inner_size(LogicalSize::new(1200.0, 760.0))
+        .with_inner_size(LogicalSize::new(1280.0, 780.0))
         .with_resizable(false)
         .with_decorations(false)
         .with_undecorated_shadow(true)
@@ -181,7 +181,7 @@ fn main() {
 
 fn build_webview(context: &mut WebContext, window: &Window, proxy: EventLoopProxy<UserEvent>, mode: Mode) -> WebView {
     WebViewBuilder::new_with_web_context(context)
-        .with_background_color((8, 14, 24, 255))
+        .with_background_color((10, 9, 16, 255))
         .with_devtools(cfg!(debug_assertions))
         .with_custom_protocol("app".into(), move |_, request| serve(request, mode))
         .with_ipc_handler(move |request: Request<String>| {
