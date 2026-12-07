@@ -65,7 +65,7 @@ impl Default for PublisherSettings {
             notes: String::new(),
             build: None,
             target: Target::Github,
-            repo: "Pinguu-dev/victory-launcher".into(),
+            repo: "Pinguu-dev/pinguu-updates".into(),
             folder: String::new(),
         }
     }

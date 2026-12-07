@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::layout::Layout;
 
-pub const DEFAULT_UPDATE_URL: &str = "https://github.com/Pinguu-dev/victory-launcher/releases/latest/download/manifest.json";
+pub const DEFAULT_UPDATE_URL: &str = "https://github.com/Pinguu-dev/pinguu-updates/releases/latest/download/manifest.json";
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(default)]

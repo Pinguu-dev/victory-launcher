@@ -109,7 +109,7 @@ shader list is never replaced. Paths with `..`, backslashes or drive letters are
    `created-shaders.bin` contains data taken from the game's own shaders.
 3. Build number (empty = previous + 1), commit (`git -C E:\PinguuPort\Source rev-parse --short HEAD`, editable),
    notes.
-4. Target: **GitHub release** (repo, default `Pinguu-dev/victory-launcher`, through the authenticated `gh` CLI) or
+4. Target: **GitHub release** (repo, default `Pinguu-dev/pinguu-updates`, through the authenticated `gh` CLI) or
    **Folder** (for an own web server and for tests).
 5. **Create preview** hashes everything, reads the previous manifest and lists new/changed/removed files and the
    upload size. Nothing is published before **Publish** is clicked and confirmed.

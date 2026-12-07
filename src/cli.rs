@@ -44,6 +44,7 @@ pub fn run(command: &str, args: &[String], layout: &Layout) -> i32 {
 fn update_now(layout: &Layout) -> Result<(), String> {
     let config = Config::load(layout);
     let exe = std::env::current_exe().ok();
+    println!("update token built in: {}", crate::fetch::has_built_in_token());
     let ready = match update::check(layout, &config.update_url, exe.as_deref()) {
         Checked::Unreachable(reason) => return Err(format!("update source not reachable: {reason}")),
         Checked::Invalid(reason) => return Err(format!("update source invalid: {reason}")),
