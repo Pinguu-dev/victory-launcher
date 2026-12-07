@@ -80,9 +80,17 @@ shader list is never replaced. Paths with `..`, backslashes or drive letters are
 ### Client
 
 - Update source in `launcher.json`, default
-  `https://github.com/Pinguu-dev/victory-launcher/releases/latest/download/manifest.json`. A local path or folder
+  `https://github.com/Pinguu-dev/pinguu-updates/releases/latest/download/manifest.json`. A local path or folder
   works too. An unreachable source (also a 404 while nothing is published) is shown calmly as
   "No update server reachable".
+- Private source: `Pinguu-dev/pinguu-updates` is a private repo. Players never sign in: a read-only fine-grained
+  token (repository `pinguu-updates` only, permission Contents: read) is built into the exe. Put it into
+  `update-token.txt` next to `Cargo.toml` (git-ignored) and build; `build.rs` stores it masked. With a token, every
+  `https://github.com/<repo>/releases/(latest/download|download/<tag>)/<name>` URL is fetched through the GitHub
+  API (release lookup, then the asset with `Accept: application/octet-stream`; the redirect to the storage host
+  goes without the token). Without a token those URLs are fetched as before, so a public repo works too.
+  `PINGUU_UPDATE_TOKEN` in the environment overrides the built-in token (for tests). `--cli update` prints whether
+  a token is built in. A repo needs one commit before a release can be published.
 - Checked at start and on **Check again**. Only files whose sha256 differs are downloaded into `update-tmp\`,
   checked for size and sha256, and then (only while the game is not running) swapped in: old file to `.old`, new
   file in, `.old` deleted. Files that were in the previously installed manifest but not in the new one are removed;
