@@ -47,7 +47,7 @@ pub fn parse(text: &str) -> LaunchOptions {
             continue;
         }
         let Some((key, value)) = stripped.split_once('=') else {
-            options.problems.push(format!("options.ini: keine Option: {stripped}"));
+            options.problems.push(format!("options.ini: not an option: {stripped}"));
             continue;
         };
         let key = key.trim().to_ascii_lowercase();
@@ -61,7 +61,7 @@ pub fn parse(text: &str) -> LaunchOptions {
             "owned" => options.owned = value.to_ascii_lowercase(),
             "frame_rate" => options.frame_rate = value.to_ascii_lowercase(),
             "stream_budget" => options.stream_budget = value.to_ascii_lowercase(),
-            _ => options.problems.push(format!("options.ini: keine Option: {stripped}")),
+            _ => options.problems.push(format!("options.ini: not an option: {stripped}")),
         }
     }
     options
@@ -101,19 +101,19 @@ pub fn normalize(key: &str, value: &str) -> Result<String, String> {
         "game_dir" => {
             let dir = value.trim_matches('"');
             if value.contains(['\r', '\n', ';']) {
-                return Err("Der Spielordner darf kein ; enthalten.".into());
+                return Err("The game folder must not contain a ;.".into());
             }
             check_game_dir(dir)?;
             Ok(dir.to_owned())
         }
         "resolution" if lower == "default" || RESOLUTIONS.contains(&lower.as_str()) => Ok(lower),
-        "resolution" => Err(format!("resolution ist eine von {} oder default, nicht {value}", RESOLUTIONS.join(", "))),
+        "resolution" => Err(format!("resolution is one of {} or default, not {value}", RESOLUTIONS.join(", "))),
         "frame_rate" if FRAME_RATES.contains(&lower.as_str()) => Ok(lower),
-        "frame_rate" => Err(format!("frame_rate ist 30, 40 oder 60, nicht {value}")),
+        "frame_rate" => Err(format!("frame_rate is 30, 40 or 60, not {value}")),
         "stream_budget" if lower == "default" || is_megabytes(&lower) => Ok(lower),
-        "stream_budget" => Err(format!("stream_budget ist default oder eine Zahl in MB (etwa 2000), nicht {value}")),
+        "stream_budget" => Err(format!("stream_budget is default or a number in MB (about 2000), not {value}")),
         "owned" => owned_ids(&lower).map(|_| tidy_owned(&lower)),
-        _ => Err(format!("keine Option: {key}")),
+        _ => Err(format!("not an option: {key}")),
     }
 }
 
@@ -134,7 +134,7 @@ pub fn owned_ids(value: &str) -> Result<Vec<String>, String> {
         } else if part.len() == 12 && part.bytes().all(|b| b.is_ascii_digit() || b.is_ascii_lowercase()) {
             ids.push(part.to_ascii_uppercase());
         } else {
-            return Err(format!("owned ist none oder eine Liste aus ultimate, vicecity und Store-IDs, nicht {part}"));
+            return Err(format!("owned is none or a list of ultimate, vicecity and store ids, not {part}"));
         }
     }
     Ok(ids)
@@ -142,26 +142,26 @@ pub fn owned_ids(value: &str) -> Result<Vec<String>, String> {
 
 pub fn check_game_dir(dir: &str) -> Result<(), String> {
     if dir.trim().is_empty() {
-        return Err("Wähle den Ordner des Spiels (den mit game_scarlett_master.exe).".into());
+        return Err("Choose the game folder (the one with game_scarlett_master.exe).".into());
     }
     let path = Path::new(dir);
     if !path.is_dir() {
-        return Err(format!("Den Ordner {dir} gibt es nicht."));
+        return Err(format!("The folder {dir} does not exist."));
     }
     if !path.join(GAME_EXE).is_file() {
-        return Err(format!("In {dir} liegt keine {GAME_EXE}."));
+        return Err(format!("There is no {GAME_EXE} in {dir}."));
     }
     Ok(())
 }
 
 pub fn write(layout: &Layout, key: &str, value: &str) -> Result<String, String> {
     if !KEYS.contains(&key) {
-        return Err(format!("keine Option: {key}"));
+        return Err(format!("not an option: {key}"));
     }
     let value = normalize(key, value)?;
     let path = layout.options_ini();
     let text = match std::fs::read(&path) {
-        Ok(bytes) => String::from_utf8(bytes).map_err(|_| "options.ini ist nicht in UTF-8 gespeichert; bitte von Hand ändern.".to_string())?,
+        Ok(bytes) => String::from_utf8(bytes).map_err(|_| "options.ini is not saved as UTF-8; please edit it by hand.".to_string())?,
         Err(_) => TEMPLATE.to_owned(),
     };
     let next = ini::set_value(&text, None, key, &value).unwrap_or_else(|| {

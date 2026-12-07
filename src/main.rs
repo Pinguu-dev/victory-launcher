@@ -117,7 +117,7 @@ fn main() {
     let proxy = event_loop.create_proxy();
     let title = match mode {
         Mode::Client => "Pinguu Launcher",
-        Mode::Publisher => "Pinguu Launcher – Update veröffentlichen",
+        Mode::Publisher => "Pinguu Launcher – Publish update",
     };
     let window = WindowBuilder::new()
         .with_title(title)
@@ -272,7 +272,7 @@ impl App {
             "state" => self.send_state(),
             "pick_dir" => {
                 let current = options::read(&self.layout).game_dir;
-                let mut dialog = rfd::FileDialog::new().set_title("Spielordner wählen (mit game_scarlett_master.exe)").set_parent(&self.window);
+                let mut dialog = rfd::FileDialog::new().set_title("Choose the game folder (with game_scarlett_master.exe)").set_parent(&self.window);
                 if !current.is_empty() {
                     dialog = dialog.set_directory(&current);
                 }
@@ -339,7 +339,7 @@ impl App {
         match target {
             Some(path) if path.is_dir() => game::open(&path),
             Some(path) => game::edit(&path),
-            None => self.emit(json!({ "type": "notice", "title": "Nicht vorhanden", "text": "Diese Datei oder diesen Ordner gibt es noch nicht." })),
+            None => self.emit(json!({ "type": "notice", "title": "Not there", "text": "This file or folder does not exist yet." })),
         }
     }
 
@@ -362,13 +362,13 @@ impl App {
 
     fn busy_reason(&self) -> Option<String> {
         if self.session.is_some() {
-            return Some("Es läuft schon etwas: erst beenden.".into());
+            return Some("Something is already running: stop it first.".into());
         }
         if matches!(self.update.status, "downloading" | "installing" | "launcher") {
-            return Some("Ein Update wird gerade installiert.".into());
+            return Some("An update is being installed.".into());
         }
         if !self.pinguu_running().is_empty() {
-            return Some("pinguu.exe läuft schon. Beende das Spiel zuerst.".into());
+            return Some("pinguu.exe is already running. Quit the game first.".into());
         }
         None
     }
@@ -603,7 +603,7 @@ impl App {
                     Ok(_) => self.exit = true,
                     Err(e) => {
                         self.update.status = "error";
-                        self.update.detail = format!("Neuer Launcher startet nicht: {e}. Bitte von Hand neu starten.");
+                        self.update.detail = format!("The new launcher does not start: {e}. Please start it by hand.");
                         self.send_update();
                     }
                 }
@@ -654,7 +654,7 @@ impl App {
         let fingerprint = self.current_fingerprint();
         let preload_needed = fingerprint.as_deref().is_some_and(|f| f != self.config.preload_fingerprint);
         let exe_present = self.layout.pinguu_exe().is_file();
-        let launch_problem = if exe_present { options::launch_problem(&options) } else { Some("Das Programm ist noch nicht installiert.".into()) };
+        let launch_problem = if exe_present { options::launch_problem(&options) } else { Some("The game build is not installed yet.".into()) };
         let need_dir = options::check_game_dir(&options.game_dir).is_err();
         self.emit(json!({
             "type": "state",
@@ -699,7 +699,7 @@ impl App {
                     }
                     self.publisher = next;
                     if let Err(reason) = self.publisher.save(&self.layout) {
-                        self.emit(json!({ "type": "notice", "title": "Nicht gespeichert", "text": reason }));
+                        self.emit(json!({ "type": "notice", "title": "Not saved", "text": reason }));
                     }
                     self.send_publisher();
                 }
@@ -717,15 +717,15 @@ impl App {
                     let _ = self.publisher.save(&self.layout);
                     self.send_publisher();
                 }
-                Err(reason) => self.emit(json!({ "type": "notice", "title": "Commit nicht lesbar", "text": reason })),
+                Err(reason) => self.emit(json!({ "type": "notice", "title": "Cannot read the commit", "text": reason })),
             },
             "pub_pick" => {
                 let field = text("field");
                 let dialog = rfd::FileDialog::new().set_parent(&self.window);
                 let picked = match field.as_str() {
-                    "source_bin" => dialog.set_title("bin-Ordner wählen").set_directory(&self.publisher.source_bin).pick_folder(),
-                    "folder" => dialog.set_title("Zielordner wählen").pick_folder(),
-                    "launcher_exe" => dialog.set_title("Launcher-Datei wählen").add_filter("Programm", &["exe"]).pick_file(),
+                    "source_bin" => dialog.set_title("Choose the bin folder").set_directory(&self.publisher.source_bin).pick_folder(),
+                    "folder" => dialog.set_title("Choose the target folder").pick_folder(),
+                    "launcher_exe" => dialog.set_title("Choose the launcher file").add_filter("Program", &["exe"]).pick_file(),
                     _ => None,
                 };
                 if let Some(path) = picked {
@@ -766,11 +766,11 @@ impl App {
             "pub_publish" => {
                 let id = message["id"].as_u64().unwrap_or_default();
                 let Some((prepared_id, prepared)) = self.prepared.as_ref() else {
-                    self.emit(json!({ "type": "publish_failed", "reason": "Erst eine Vorschau erstellen." }));
+                    self.emit(json!({ "type": "publish_failed", "reason": "Create a preview first." }));
                     return;
                 };
                 if *prepared_id != id || self.publisher_busy {
-                    self.emit(json!({ "type": "publish_failed", "reason": "Die Vorschau ist veraltet: bitte neu erstellen." }));
+                    self.emit(json!({ "type": "publish_failed", "reason": "The preview is out of date: please create it again." }));
                     return;
                 }
                 self.publisher_busy = true;

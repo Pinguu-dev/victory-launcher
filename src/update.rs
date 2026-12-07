@@ -10,7 +10,7 @@ use crate::hashing::HashCache;
 use crate::layout::Layout;
 use crate::manifest::{self, FileEntry, FileMode, LauncherEntry, LocalFile, Manifest, Plan};
 
-pub const GAME_RUNNING: &str = "Das Spiel läuft: das Update wird installiert, sobald es beendet ist.";
+pub const GAME_RUNNING: &str = "The game is running: the update is installed once it has quit.";
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Installed {
@@ -78,7 +78,7 @@ pub struct Progress {
 
 pub fn check(layout: &Layout, source: &str, own_exe: Option<&Path>) -> Checked {
     if source.trim().is_empty() {
-        return Checked::Unreachable("keine Update-Quelle eingestellt".into());
+        return Checked::Unreachable("no update source set".into());
     }
     let url = fetch::manifest_location(source);
     let bytes = match fetch::get_bytes(&url, 16 << 20) {
@@ -271,7 +271,7 @@ fn place(source: &Path, target: &Path) -> Result<(), String> {
 }
 
 pub fn self_update(layout: &Layout, ready: &Ready, exe: &Path, cancel: &AtomicBool, progress: &mut dyn FnMut(&Progress)) -> Result<(), String> {
-    let entry = ready.self_update().ok_or("kein Launcher-Update")?;
+    let entry = ready.self_update().ok_or("no launcher update")?;
     let temp = layout.update_tmp();
     std::fs::create_dir_all(&temp).map_err(|e| format!("{}: {e}", temp.display()))?;
     let dest = temp.join(format!("launcher-{}.exe", entry.sha256));

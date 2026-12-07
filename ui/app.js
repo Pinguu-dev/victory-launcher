@@ -1,6 +1,6 @@
 "use strict";
 
-const SECTION_NAMES = { picture: "Bild", untested: "Ungetestet" };
+const SECTION_NAMES = { picture: "Picture", untested: "Untested" };
 const ADD_ON_KEYS = ["ultimate", "vicecity"];
 const BUSY_UPDATE = ["downloading", "installing", "launcher"];
 
@@ -37,8 +37,8 @@ handlers.update = message => {
   app.update = message.update;
   if (!BUSY_UPDATE.includes(app.update.status)) app.progress = null;
   if (BUSY_UPDATE.includes(app.update.status) && !BUSY_UPDATE.includes(before)) app.updateEta.reset();
-  if (app.update.status === "installed" && before !== "installed") toast("Update installiert", app.s && app.s.installed ? `Build ${app.s.installed.build}` : "");
-  if (app.update.status === "error") toast("Update fehlgeschlagen", app.update.detail, "error", 8000);
+  if (app.update.status === "installed" && before !== "installed") toast("Update installed", app.s && app.s.installed ? `Build ${app.s.installed.build}` : "");
+  if (app.update.status === "error") toast("Update failed", app.update.detail, "error", 8000);
   renderUpdate();
   renderDock();
 };
@@ -59,7 +59,7 @@ handlers.picked = message => {
 handlers.saved = message => {
   if (message.key === "game_dir" && document.body.classList.contains("modal-open")) {
     closeModal();
-    toast("Spielordner gespeichert", message.value || "");
+    toast("Game folder saved", message.value || "");
   }
   ["#quickSaved", "#optSaved", "#cfgSaved"].forEach(id => flash($(id)));
   const row = message.key && $(`.row[data-key="${CSS.escape(message.key)}"]`);
@@ -72,7 +72,7 @@ handlers.save_failed = message => {
     shake($("#modal .modal-card"));
     return;
   }
-  toast("Nicht gespeichert", message.reason, "error", 7000);
+  toast("Not saved", message.reason, "error", 7000);
 };
 
 handlers.notice = message => toast(message.title, message.text, "warn", 6000);
@@ -84,14 +84,14 @@ handlers.launched = message => {
     if (pl.active) closePreload();
     app.logLines = [];
     $("#log").textContent = "";
-    toast("Spiel gestartet", `pinguu.exe · PID ${message.pid}`);
+    toast("Game started", `pinguu.exe · PID ${message.pid}`);
   }
   renderDock();
 };
 
 handlers.launch_failed = message => {
   if (message.kind === "preload") closePreload();
-  toast(message.kind === "preload" ? "Vorladen nicht möglich" : "Start nicht möglich", message.reason, "error", 7000);
+  toast(message.kind === "preload" ? "Cannot preload" : "Cannot start", message.reason, "error", 7000);
   if (message.need_dir) openModal();
   renderDock();
 };
@@ -120,25 +120,25 @@ handlers.exited = message => {
   if (message.kind === "preload") {
     closePreload();
     if (message.preload_done && message.code === 0) {
-      toast("Shader vorgeladen", `Fertig nach ${clock(message.seconds)}.` + (message.then_play && !message.cancelled ? " Das Spiel startet." : ""));
+      toast("Shaders preloaded", `Done after ${clock(message.seconds)}.` + (message.then_play && !message.cancelled ? " The game is starting." : ""));
     } else if (message.cancelled) {
-      toast("Vorladen abgebrochen", "Alles, was schon übersetzt ist, bleibt erhalten.", "warn");
+      toast("Preload cancelled", "Everything already translated is kept.", "warn");
     } else if (!message.then_play) {
-      toast("Vorladen beendet", `Exit-Code ${message.code} nach ${clock(message.seconds)}. Details in logs\\preload.log.`, "error", 8000);
+      toast("Preload ended", `Exit code ${message.code} after ${clock(message.seconds)}. Details in logs\\preload.log.`, "error", 8000);
     }
   } else if (message.code === 0 || message.cancelled) {
-    toast("Spiel beendet", `Gespielt: ${clock(message.seconds)}`);
+    toast("Game closed", `Played: ${clock(message.seconds)}`);
   } else {
-    toast(`Spiel beendet mit Code ${message.code}`, `Nach ${clock(message.seconds)}. Details in logs\\play.log.`, "error", 8000);
+    toast(`Game exited with code ${message.code}`, `After ${clock(message.seconds)}. Details in logs\\play.log.`, "error", 8000);
   }
   renderDock();
 };
 
 handlers.preload_failed = message => {
   ask(
-    "Vorladen fehlgeschlagen",
-    `pinguu.exe hat das Vorladen mit Exit-Code ${message.code} beendet (Details in logs\\preload.log). Trotzdem ohne Vorladen spielen?`,
-    "Ohne Vorladen spielen",
+    "Preload failed",
+    `pinguu.exe ended the preload with exit code ${message.code} (details in logs\\preload.log). Play without preloading anyway?`,
+    "Play without preload",
     () => send("play", { skip_preload: true }),
   );
 };
@@ -157,7 +157,7 @@ function shake(element) {
 }
 
 function boot() {
-  $("#splashText").textContent = "Bereit";
+  $("#splashText").textContent = "Ready";
   setTimeout(() => {
     document.body.classList.remove("booting");
     document.body.classList.add("ready");
@@ -180,14 +180,14 @@ function renderBuild() {
   const installed = s.installed;
   $("#buildMeta").textContent = installed
     ? `Build ${installed.build}${installed.commit ? " · " + installed.commit : ""}${installed.published ? " · " + dateText(installed.published) : ""}`
-    : s.exe_present ? "Nicht über den Launcher installiert" : "Noch nicht installiert";
+    : s.exe_present ? "Not installed by the launcher" : "Not installed yet";
   if (installed && installed.notes) $("#heroNotes").textContent = installed.notes;
   const settings = s.settings;
   const checks = [
-    ["Programm", s.exe_present, s.exe_present ? "bin\\pinguu.exe ist da" : "wird beim Update installiert"],
-    ["Spielordner", !s.need_dir, s.need_dir ? "noch nicht gewählt" : s.options.game_dir],
-    ["Spieleinstellungen", settings.exists, settings.exists ? "settings.ini vorhanden" : "legt das Spiel beim ersten Start an"],
-    ["Shader", !s.preload_needed, s.preload_needed ? "werden vor dem nächsten Start vorgeladen" : "für diesen Build vorgeladen"],
+    ["Program", s.exe_present, s.exe_present ? "bin\\pinguu.exe is there" : "installed by the update"],
+    ["Game folder", !s.need_dir, s.need_dir ? "not chosen yet" : s.options.game_dir],
+    ["Game settings", settings.exists, settings.exists ? "settings.ini is there" : "the game creates it on first start"],
+    ["Shaders", !s.preload_needed, s.preload_needed ? "preloaded before the next start" : "preloaded for this build"],
   ];
   if (s.options.problems.length) checks.push(["options.ini", false, s.options.problems[0]]);
   const list = $("#checks");
@@ -210,7 +210,7 @@ function setConfig(key, value) {
 }
 
 function resolutionOptions() {
-  return [["default", "Standard"], ...app.s.resolutions.map(r => [r, r.replace("x", " × ")])];
+  return [["default", "Default"], ...app.s.resolutions.map(r => [r, r.replace("x", " × ")])];
 }
 
 function quickRow(label, control) {
@@ -224,10 +224,10 @@ function renderQuick() {
   const box = $("#quick");
   box.innerHTML = "";
   box.append(
-    quickRow("Konsole", segmented([[false, "Series X"], [true, "Series S"]], s.config.series_s, v => setConfig("series_s", v))),
-    quickRow("Bildrate", segmented(s.frame_rates.map(r => [r, r]), s.options.frame_rate, v => setOption("frame_rate", v))),
-    quickRow("Auflösung", select(resolutionOptions(), s.options.resolution, v => setOption("resolution", v))),
-    quickRow("Intro-Video", toggle(s.config.intro, v => setConfig("intro", v))),
+    quickRow("Console", segmented([[false, "Series X"], [true, "Series S"]], s.config.series_s, v => setConfig("series_s", v))),
+    quickRow("Frame rate", segmented(s.frame_rates.map(r => [r, r]), s.options.frame_rate, v => setOption("frame_rate", v))),
+    quickRow("Resolution", select(resolutionOptions(), s.options.resolution, v => setOption("resolution", v))),
+    quickRow("Intro video", toggle(s.config.intro, v => setConfig("intro", v))),
   );
 }
 
@@ -242,35 +242,35 @@ function renderUpdate() {
   let title = "Updates", sub = "";
   const show = { check: true, update: false, cancel: false, progress: false, notes: false };
   switch (u.status) {
-    case "checking": title = "Suche nach Updates…"; sub = "Frage die Update-Quelle."; show.check = false; break;
+    case "checking": title = "Checking for updates…"; sub = "Asking the update source."; show.check = false; break;
     case "unreachable":
-      title = "Kein Update-Server erreichbar";
-      sub = app.s && !app.s.exe_present ? "Ohne Update-Server lässt sich das Programm nicht installieren. " + u.detail : u.detail;
+      title = "No update server reachable";
+      sub = app.s && !app.s.exe_present ? "Without an update server the game build cannot be installed. " + u.detail : u.detail;
       break;
-    case "invalid": title = "Update-Manifest ungültig"; sub = u.detail; break;
-    case "current": title = "Auf dem neuesten Stand"; sub = u.installed_build ? `Build ${u.installed_build}` : ""; break;
+    case "invalid": title = "Update manifest invalid"; sub = u.detail; break;
+    case "current": title = "Up to date"; sub = u.installed_build ? `Build ${u.installed_build}` : ""; break;
     case "available":
-      title = u.fresh ? `Build ${u.build} bereit zur Installation` : `Update auf Build ${u.build} verfügbar`;
-      sub = [u.files ? `${u.files} Datei${u.files === 1 ? "" : "en"} · ${fmtBytes(u.bytes)}` : "", u.removals ? `${u.removals} entfernt` : "", u.launcher && u.launcher_allowed ? `neuer Launcher ${u.launcher}` : ""].filter(Boolean).join(" · ") || "Kleinigkeiten";
+      title = u.fresh ? `Build ${u.build} ready to install` : `Update to build ${u.build} available`;
+      sub = [u.files ? `${u.files} file${u.files === 1 ? "" : "s"} · ${fmtBytes(u.bytes)}` : "", u.removals ? `${u.removals} removed` : "", u.launcher && u.launcher_allowed ? `new launcher ${u.launcher}` : ""].filter(Boolean).join(" · ") || "Minor changes";
       show.update = true;
       show.notes = !!u.notes;
       break;
-    case "launcher": title = "Launcher wird aktualisiert…"; sub = "Danach startet er von selbst neu."; show.check = false; show.cancel = true; show.progress = true; break;
-    case "downloading": title = u.fresh ? "Programm wird installiert…" : `Update auf Build ${u.build} läuft…`; show.check = false; show.cancel = true; show.progress = true; show.notes = !!u.notes; break;
-    case "waiting": title = "Update wartet"; sub = u.detail; show.update = true; break;
-    case "installed": title = "Update installiert"; sub = app.s && app.s.installed ? `Build ${app.s.installed.build} ist jetzt aktiv.` : ""; break;
-    case "error": title = "Update fehlgeschlagen"; sub = u.detail + " Die bisherige Installation bleibt unverändert."; show.update = !!u.build; break;
+    case "launcher": title = "Updating the launcher…"; sub = "It restarts on its own afterwards."; show.check = false; show.cancel = true; show.progress = true; break;
+    case "downloading": title = u.fresh ? "Installing the game build…" : `Updating to build ${u.build}…`; show.check = false; show.cancel = true; show.progress = true; show.notes = !!u.notes; break;
+    case "waiting": title = "Update waiting"; sub = u.detail; show.update = true; break;
+    case "installed": title = "Update installed"; sub = app.s && app.s.installed ? `Build ${app.s.installed.build} is now active.` : ""; break;
+    case "error": title = "Update failed"; sub = u.detail + " The current install stays unchanged."; show.update = !!u.build; break;
     default: sub = "";
   }
   const p = app.progress;
   if (show.progress && p) {
     const pct = p.total_bytes ? p.done_bytes / p.total_bytes : 0;
     if (p.phase === "install") {
-      sub = `Dateien werden ersetzt (${p.files_done}/${p.files_total})`;
+      sub = `Replacing files (${p.files_done}/${p.files_total})`;
       $("#updBar").style.width = "100%";
       $("#updEta").textContent = "";
     } else {
-      sub = `${fmtBytes(p.done_bytes)} von ${fmtBytes(p.total_bytes)} · Datei ${Math.min(p.files_done + 1, p.files_total)}/${p.files_total}`;
+      sub = `${fmtBytes(p.done_bytes)} of ${fmtBytes(p.total_bytes)} · file ${Math.min(p.files_done + 1, p.files_total)}/${p.files_total}`;
       $("#updBar").style.width = (pct * 100).toFixed(1) + "%";
       const rate = app.updateEta.rate();
       $("#updEta").textContent = (rate ? fmtBytes(rate) + "/s · " : "") + etaText(app.updateEta.remaining(p.total_bytes));
@@ -281,7 +281,7 @@ function renderUpdate() {
   $("#updSub").textContent = sub;
   $("#btnCheck").hidden = !show.check;
   $("#btnUpdate").hidden = !show.update;
-  $("#btnUpdate").textContent = u.status === "error" ? "Erneut versuchen" : "Aktualisieren";
+  $("#btnUpdate").textContent = u.status === "error" ? "Try again" : "Update";
   $("#btnUpdateCancel").hidden = !show.cancel;
   $("#updProgress").hidden = !show.progress;
   $("#updNotes").hidden = !show.notes;
@@ -309,11 +309,11 @@ function renderDock() {
   $("#dockBar").style.width = "0%";
   if (app.running && app.running.kind === "preload") {
     play.classList.add("busy");
-    label.textContent = "VORLADEN…";
+    label.textContent = "PRELOADING…";
     play.disabled = true;
     const tick = () => {
       const pct = pl.of ? Math.round((pl.made / pl.of) * 100) : 0;
-      setStatus("compiling", `Shader werden vorgeladen · ${pct} %`, pl.hidden ? "Klicken, um den Fortschritt zu zeigen" : "pinguu.exe baut alle Pipelines", clock((Date.now() - app.running.since) / 1000));
+      setStatus("compiling", `Preloading shaders · ${pct} %`, pl.hidden ? "Click to show the progress" : "pinguu.exe is building every pipeline", clock((Date.now() - app.running.since) / 1000));
       $("#dockBar").style.width = pct + "%";
     };
     tick();
@@ -322,8 +322,8 @@ function renderDock() {
   }
   if (app.running) {
     play.classList.add("running");
-    label.textContent = "BEENDEN";
-    const tick = () => setStatus("running", "Spiel läuft", app.running.external ? "außerhalb des Launchers gestartet" : `pinguu.exe · PID ${app.running.pid}`, app.running.external ? "" : clock((Date.now() - app.running.since) / 1000));
+    label.textContent = "QUIT";
+    const tick = () => setStatus("running", "Game running", app.running.external ? "started outside the launcher" : `pinguu.exe · PID ${app.running.pid}`, app.running.external ? "" : clock((Date.now() - app.running.since) / 1000));
     tick();
     dockTimer = setInterval(tick, 1000);
     return;
@@ -333,31 +333,31 @@ function renderDock() {
     play.disabled = true;
     label.textContent = "UPDATE…";
     const p = app.progress;
-    setStatus("compiling", "Update läuft", p && p.file ? p.file : "", "");
+    setStatus("compiling", "Updating", p && p.file ? p.file : "", "");
     if (p && p.total_bytes) $("#dockBar").style.width = ((p.done_bytes / p.total_bytes) * 100).toFixed(1) + "%";
     return;
   }
-  label.textContent = "SPIELEN";
+  label.textContent = "PLAY";
   if (!s.exe_present) {
     play.disabled = true;
-    setStatus("error", "Programm nicht installiert", app.update.status === "checking" ? "Update-Quelle wird gefragt…" : "Installiere es über „Aktualisieren“.", "");
+    setStatus("error", "Game build not installed", app.update.status === "checking" ? "Asking the update source…" : "Install it with “Update”.", "");
     return;
   }
   if (s.launch_problem) {
-    setStatus("error", "Noch nicht startklar", s.launch_problem, "");
+    setStatus("error", "Not ready to start yet", s.launch_problem, "");
     return;
   }
-  const parts = [s.config.series_s ? "Series S" : "Series X", `${s.options.frame_rate} FPS`, s.options.resolution === "default" ? "Auflösung Standard" : s.options.resolution];
-  setStatus("idle", "Bereit zum Spielen", parts.join(" · ") + (s.preload_needed && s.config.preload_before_play ? " · Shader werden vorher vorgeladen" : ""), "");
+  const parts = [s.config.series_s ? "Series S" : "Series X", `${s.options.frame_rate} FPS`, s.options.resolution === "default" ? "default resolution" : s.options.resolution];
+  setStatus("idle", "Ready to play", parts.join(" · ") + (s.preload_needed && s.config.preload_before_play ? " · shaders are preloaded first" : ""), "");
 }
 
 function openPreload(thenPlay) {
   Object.assign(pl, { active: true, hidden: false, made: 0, of: 0, listed: false, thenPlay, seen: false });
   pl.eta.reset();
-  $("#plTitle").textContent = thenPlay ? "Vor dem Start: Shader vorladen" : "Shader vorladen";
-  $("#plSub").textContent = "pinguu.exe liest die Liste der Pipelines.";
+  $("#plTitle").textContent = thenPlay ? "Before the start: preloading shaders" : "Preloading shaders";
+  $("#plSub").textContent = "pinguu.exe is reading the pipeline list.";
   $("#plLog").textContent = "";
-  $("#plCancel").textContent = "Abbrechen";
+  $("#plCancel").textContent = "Cancel";
   $("#plCancel").disabled = false;
   renderPreload();
   clearInterval(pl.timer);
@@ -396,14 +396,14 @@ function renderPreload() {
   $("#plBar").style.width = (fraction * 100).toFixed(1) + "%";
   $("#plCount").textContent = pl.seen ? `${fmtNum(pl.made)} / ${fmtNum(pl.of)}` : "–";
   const rate = pl.eta.rate();
-  $("#plRate").textContent = rate === null ? "–" : `${rate >= 10 ? fmtNum(rate) : rate.toFixed(1).replace(".", ",")}/s`;
-  $("#plEta").textContent = !pl.seen ? "–" : pl.listed ? etaText(pl.eta.remaining(pl.of)) : "Liste wird gelesen…";
+  $("#plRate").textContent = rate === null ? "–" : `${rate >= 10 ? fmtNum(rate) : rate.toFixed(1)}/s`;
+  $("#plEta").textContent = !pl.seen ? "–" : pl.listed ? etaText(pl.eta.remaining(pl.of)) : "reading the list…";
   $("#plElapsed").textContent = clock(pl.eta.elapsed());
-  if (pl.seen) $("#plSub").textContent = pl.listed ? "Pipelines werden gebaut und Shader übersetzt." : "Die Liste der Pipelines wird noch gelesen; die Gesamtzahl kann noch wachsen.";
+  if (pl.seen) $("#plSub").textContent = pl.listed ? "Building pipelines and translating shaders." : "Still reading the pipeline list; the total can still grow.";
 }
 
 function sectionLabel(name) {
-  return SECTION_NAMES[name] || (name ? name.charAt(0).toUpperCase() + name.slice(1) : "Allgemein");
+  return SECTION_NAMES[name] || (name ? name.charAt(0).toUpperCase() + name.slice(1) : "General");
 }
 
 function renderSettings() {
@@ -415,9 +415,9 @@ function renderSettings() {
   $("#btnOpenSettings").disabled = !settings.exists;
   const banner = $("#setBanner");
   const notes = [];
-  if (!settings.exists) notes.push("Diese Datei gibt es noch nicht: das Spiel legt settings.ini bei seinem ersten Start an. Danach kannst du hier alles einstellen.");
-  if (settings.error) notes.push("settings.ini ist nicht lesbar: " + settings.error);
-  if (app.running) notes.push("Das Spiel läuft. Änderungen im Spiel gehen sofort über das Menü (F10); was du hier änderst, liest das Spiel spätestens beim nächsten Start.");
+  if (!settings.exists) notes.push("This file does not exist yet: the game creates settings.ini on its first start. After that you can set everything here.");
+  if (settings.error) notes.push("settings.ini cannot be read: " + settings.error);
+  if (app.running) notes.push("The game is running. For changes that apply at once use the in-game menu (F10); what you change here the game reads at the next start at the latest.");
   banner.hidden = !notes.length;
   banner.textContent = notes.join(" ");
   const nav = $("#sections");
@@ -442,7 +442,7 @@ function renderSettings() {
 function settingControl(section, setting) {
   const change = value => send("set_game_setting", { section: section.name, key: setting.key, value });
   if (setting.values.length) {
-    const options = setting.values.map(v => [v, v === "default" ? "default (Standard)" : v]);
+    const options = setting.values.map(v => [v, v === "default" ? "default" : v]);
     return select(options, setting.value, change);
   }
   const input = h("input", "input text-input");
@@ -461,7 +461,7 @@ function settingRow(section, setting) {
   row.dataset.key = setting.key;
   const text = h("div", "row-text");
   const title = h("b", "", setting.title);
-  if (setting.value !== "default" && setting.values.length) title.appendChild(h("em", "tag", "geändert"));
+  if (setting.value !== "default" && setting.values.length) title.appendChild(h("em", "tag", "changed"));
   text.appendChild(title);
   if (setting.about) text.appendChild(h("p", "", setting.about));
   const meta = h("small", "meta");
@@ -481,7 +481,7 @@ function renderSettingList() {
   list.innerHTML = "";
   if (!settings.exists) {
     const empty = h("div", "empty");
-    empty.append(h("b", "", "Noch keine Spieleinstellungen"), h("p", "", "Starte das Spiel einmal: es schreibt data\\7952987A\\settings.ini mit allen Einstellungen und ihren Beschreibungen."));
+    empty.append(h("b", "", "No game settings yet"), h("p", "", "Start the game once: it writes data\\7952987A\\settings.ini with every setting and its description."));
     list.appendChild(empty);
     return;
   }
@@ -497,7 +497,7 @@ function renderSettingList() {
     list.appendChild(head);
     rows.forEach(setting => { list.appendChild(settingRow(section, setting)); shown++; });
   });
-  if (!shown) list.appendChild(h("p", "none", "Keine Einstellung passt."));
+  if (!shown) list.appendChild(h("p", "none", "No setting matches."));
   if (!query && settings.header && sections.length) {
     const note = h("p", "file-note", settings.header);
     list.appendChild(note);
@@ -539,31 +539,31 @@ function renderOptions() {
   if (active && active.closest("#view-options") && active.tagName === "INPUT" && active.type !== "checkbox") return;
   const box = $("#launchOptions");
   box.innerHTML = "";
-  const dir = h("span", "path selectable", o.game_dir || "nicht gewählt");
-  box.appendChild(optionRow("Spielordner", o.game_dir_from === "game-dir.txt" ? "Aus game-dir.txt übernommen." : "Der Ordner mit game_scarlett_master.exe.", [dir, button("Ändern", openModal)]));
-  box.appendChild(optionRow("Auflösung", "Ausgabegröße; das Spiel legt sie einmal beim Start fest.", select(resolutionOptions(), o.resolution, v => setOption("resolution", v))));
-  box.appendChild(optionRow("Bildrate", "Bilder pro Sekunde, die das Spiel anstrebt. Gewinnt gegen die Begrenzung im Menü (F10).", segmented(s.frame_rates.map(r => [r, r]), o.frame_rate, v => setOption("frame_rate", v))));
+  const dir = h("span", "path selectable", o.game_dir || "not chosen");
+  box.appendChild(optionRow("Game folder", o.game_dir_from === "game-dir.txt" ? "Taken from game-dir.txt." : "The folder with game_scarlett_master.exe.", [dir, button("Change", openModal)]));
+  box.appendChild(optionRow("Resolution", "Output size; the game sets it once at start.", select(resolutionOptions(), o.resolution, v => setOption("resolution", v))));
+  box.appendChild(optionRow("Frame rate", "Frames per second the game aims for. Wins over the limit in the menu (F10).", segmented(s.frame_rates.map(r => [r, r]), o.frame_rate, v => setOption("frame_rate", v))));
   const budget = h("input", "input number-input");
   budget.placeholder = "default";
   budget.value = o.stream_budget === "default" ? "" : o.stream_budget;
   budget.spellcheck = false;
   budget.addEventListener("change", () => setOption("stream_budget", budget.value.trim() || "default"));
   budget.addEventListener("keydown", e => { if (e.key === "Enter") budget.blur(); });
-  box.appendChild(optionRow("Streaming-Budget (MB)", "Leer = Standard. Eine kleinere Zahl als die des Spiels (6236 als Series X, 3977 als Series S) für Karten mit wenig Speicher, etwa 2000.", budget));
+  box.appendChild(optionRow("Streaming budget (MB)", "Empty = default. A smaller number than the game's (6236 as Series X, 3977 as Series S) for cards with little memory, about 2000.", budget));
   const parts = ownedParts(o.owned);
   const names = ADD_ON_KEYS.filter(name => parts.includes(name));
   const extraIds = parts.filter(part => !ADD_ON_KEYS.includes(part)).join(", ");
   const extra = h("input", "input");
-  extra.placeholder = "weitere Store-IDs";
+  extra.placeholder = "more store ids";
   extra.value = extraIds;
   extra.spellcheck = false;
   const ultimate = toggle(names.includes("ultimate"), on => setOwned(ADD_ON_KEYS.filter(n => n === "ultimate" ? on : names.includes(n)), extra.value));
   const vicecity = toggle(names.includes("vicecity"), on => setOwned(ADD_ON_KEYS.filter(n => n === "vicecity" ? on : names.includes(n)), extra.value));
   extra.addEventListener("change", () => setOwned(names, extra.value));
   extra.addEventListener("keydown", e => { if (e.key === "Enter") extra.blur(); });
-  box.appendChild(optionRow("Ultimate Edition Upgrade", "Besitzt du es auf deinem Konsolenkonto?", ultimate));
-  box.appendChild(optionRow("Vice City Pack", "Besitzt du es auf deinem Konsolenkonto?", vicecity));
-  box.appendChild(optionRow("Weitere Add-ons", "Store-IDs aus 12 Zeichen, durch Kommas getrennt.", extra));
+  box.appendChild(optionRow("Ultimate Edition Upgrade", "Do you own it on your console account?", ultimate));
+  box.appendChild(optionRow("Vice City Pack", "Do you own it on your console account?", vicecity));
+  box.appendChild(optionRow("More add-ons", "12-character store ids, separated by commas.", extra));
   if (o.problems.length) {
     const problems = h("div", "problems");
     o.problems.forEach(problem => problems.appendChild(h("p", "", problem)));
@@ -572,18 +572,18 @@ function renderOptions() {
 
   const launcher = $("#launcherOptions");
   launcher.innerHTML = "";
-  launcher.appendChild(optionRow("Automatisch aktualisieren", "Installiert neue Builds beim Start, bevor etwas anderes passiert.", toggle(s.config.auto_update, v => setConfig("auto_update", v))));
+  launcher.appendChild(optionRow("Update automatically", "Installs new builds at start, before anything else happens.", toggle(s.config.auto_update, v => setConfig("auto_update", v))));
   const source = h("input", "input");
   source.value = s.config.update_url;
   source.spellcheck = false;
   source.addEventListener("change", () => setConfig("update_url", source.value.trim()));
   source.addEventListener("keydown", e => { if (e.key === "Enter") source.blur(); });
-  launcher.appendChild(optionRow("Update-Quelle", "Adresse der manifest.json (oder ein Ordner).", [source, button("Prüfen", () => send("check_update"))]));
-  launcher.appendChild(optionRow("Shader vor dem Spielen vorladen", "Nach jedem neuen pinguu.exe einmal alle Pipelines bauen, bevor das Spiel startet.", toggle(s.config.preload_before_play, v => setConfig("preload_before_play", v))));
-  launcher.appendChild(optionRow("Als Xbox Series S", "Sonst sieht das Spiel eine Series X.", toggle(s.config.series_s, v => setConfig("series_s", v))));
-  launcher.appendChild(optionRow("Intro-Video zeigen", "Sonst springt das Spiel direkt ins Menü (-skipToIIS).", toggle(s.config.intro, v => setConfig("intro", v))));
-  launcher.appendChild(optionRow("Ordner und Dateien", "", [
-    button("Installation", () => send("open", { what: "root" })),
+  launcher.appendChild(optionRow("Update source", "Address of the manifest.json (or a folder).", [source, button("Check", () => send("check_update"))]));
+  launcher.appendChild(optionRow("Preload shaders before playing", "After every new pinguu.exe, build all pipelines once before the game starts.", toggle(s.config.preload_before_play, v => setConfig("preload_before_play", v))));
+  launcher.appendChild(optionRow("As Xbox Series S", "Otherwise the game sees a Series X.", toggle(s.config.series_s, v => setConfig("series_s", v))));
+  launcher.appendChild(optionRow("Show the intro video", "Otherwise the game goes straight to the menu (-skipToIIS).", toggle(s.config.intro, v => setConfig("intro", v))));
+  launcher.appendChild(optionRow("Folders and files", "", [
+    button("Install folder", () => send("open", { what: "root" })),
     button("Logs", () => send("open", { what: "logs" })),
     button("options.ini", () => send("open", { what: "options_file" })),
   ]));
@@ -610,11 +610,11 @@ function switchView(view) {
 
 window.beforeClose = () => {
   if (updateBusy()) {
-    ask("Update läuft", "Wenn du jetzt schließt, wird das Update unterbrochen. Die bisherige Installation bleibt nutzbar; beim nächsten Start geht es weiter.", "Trotzdem schließen", () => send("close"));
+    ask("Update running", "Closing now interrupts the update. The current install stays usable; the update continues at the next start.", "Close anyway", () => send("close"));
     return false;
   }
   if (app.running && app.running.kind === "preload") {
-    ask("Vorladen läuft", "Ohne Launcher liefe das Vorladen unsichtbar weiter. Abbrechen und schließen? Fertiges bleibt erhalten.", "Abbrechen und schließen", () => { send("stop"); setTimeout(() => send("close"), 400); });
+    ask("Preload running", "Without the launcher the preload would go on invisibly. Cancel and close? Finished work is kept.", "Cancel and close", () => { send("stop"); setTimeout(() => send("close"), 400); });
     return false;
   }
   return true;
@@ -643,20 +643,20 @@ $("#scrim").addEventListener("click", () => {
   closeModal();
 });
 $("#plHide").addEventListener("click", hidePreload);
-$("#plCancel").addEventListener("click", () => ask("Vorladen abbrechen?", "pinguu.exe wird beendet. Alles, was schon übersetzt ist, bleibt erhalten; das nächste Vorladen macht dort weiter.", "Abbrechen", () => {
-  $("#plCancel").textContent = "Wird beendet…";
+$("#plCancel").addEventListener("click", () => ask("Cancel the preload?", "pinguu.exe is stopped. Everything already translated is kept; the next preload continues from there.", "Cancel preload", () => {
+  $("#plCancel").textContent = "Stopping…";
   $("#plCancel").disabled = true;
   send("stop");
-}, "Weiter vorladen"));
+}, "Keep preloading"));
 $("#status").addEventListener("click", () => { if (pl.active && pl.hidden) showPreload(); });
 $("#btnPreload").addEventListener("click", () => {
   if (app.running || updateBusy()) return;
-  ask("Shader vorladen?", "pinguu.exe baut jetzt ohne Fenster jede bekannte Pipeline und übersetzt die Shader dafür. Mit fertigem Cache dauert das etwa 20 Sekunden, nach einer Änderung am Übersetzer auch 15 Minuten und mehr.", "Vorladen", () => send("preload"));
+  ask("Preload shaders?", "pinguu.exe now builds every known pipeline without a window and translates its shaders. With a finished cache this takes about 20 seconds, after a translator change 15 minutes or more.", "Preload", () => send("preload"));
 });
 $("#btnPlay").addEventListener("click", () => {
   if (!app.s) return;
   if (app.running && app.running.kind === "play") {
-    ask("Spiel beenden?", "pinguu.exe wird sofort beendet. Nicht gespeicherter Fortschritt geht verloren.", "Beenden", () => send("stop"));
+    ask("Quit the game?", "pinguu.exe is stopped at once. Unsaved progress is lost.", "Quit", () => send("stop"));
     return;
   }
   if (app.running || updateBusy()) return;

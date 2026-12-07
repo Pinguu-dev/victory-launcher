@@ -55,32 +55,32 @@ pub struct LauncherEntry {
 }
 
 pub fn parse(bytes: &[u8]) -> Result<Manifest, String> {
-    let manifest: Manifest = serde_json::from_slice(bytes).map_err(|e| format!("Manifest unlesbar: {e}"))?;
+    let manifest: Manifest = serde_json::from_slice(bytes).map_err(|e| format!("Manifest unreadable: {e}"))?;
     validate(&manifest)?;
     Ok(manifest)
 }
 
 pub fn validate(manifest: &Manifest) -> Result<(), String> {
     if manifest.schema != SCHEMA {
-        return Err(format!("Manifest-Schema {} wird von diesem Launcher nicht unterstützt", manifest.schema));
+        return Err(format!("Manifest schema {} is not supported by this launcher", manifest.schema));
     }
     let mut seen = HashSet::new();
     for file in &manifest.files {
         check_path(&file.path, file.mode)?;
         if !is_sha256(&file.sha256) {
-            return Err(format!("{}: sha256 ist kein Hex-Wert", file.path));
+            return Err(format!("{}: sha256 is not hex", file.path));
         }
         if file.url.trim().is_empty() {
-            return Err(format!("{}: url fehlt", file.path));
+            return Err(format!("{}: url is missing", file.path));
         }
         if !seen.insert(file.path.to_ascii_lowercase()) {
-            return Err(format!("{} steht zweimal im Manifest", file.path));
+            return Err(format!("{} is listed twice in the manifest", file.path));
         }
     }
     if let Some(launcher) = &manifest.launcher
         && (!is_sha256(&launcher.sha256) || launcher.url.trim().is_empty())
     {
-        return Err("launcher: sha256 oder url ungültig".into());
+        return Err("launcher: sha256 or url invalid".into());
     }
     Ok(())
 }
@@ -91,14 +91,14 @@ pub fn check_path(path: &str, mode: FileMode) -> Result<(), String> {
         || path.starts_with('/')
         || path.split('/').any(|part| part.is_empty() || part == "." || part == ".." || part.ends_with(['.', ' ']));
     if bad {
-        return Err(format!("Pfad im Manifest nicht erlaubt: {path}"));
+        return Err(format!("Path not allowed in the manifest: {path}"));
     }
     let allowed = match mode {
         FileMode::Replace => path.starts_with("bin/"),
         FileMode::Seed => path.starts_with("cache/"),
     };
     if !allowed {
-        return Err(format!("Pfad im Manifest nicht erlaubt: {path}"));
+        return Err(format!("Path not allowed in the manifest: {path}"));
     }
     Ok(())
 }

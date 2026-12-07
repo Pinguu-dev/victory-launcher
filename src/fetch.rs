@@ -37,7 +37,7 @@ pub fn get_bytes(url: &str, limit: u64) -> Result<Vec<u8>, String> {
         let path = local_path(url);
         let meta = std::fs::metadata(&path).map_err(|e| format!("{}: {e}", path.display()))?;
         if meta.len() > limit {
-            return Err(format!("{} ist zu groß", path.display()));
+            return Err(format!("{} is too large", path.display()));
         }
         return std::fs::read(&path).map_err(|e| format!("{}: {e}", path.display()));
     }
@@ -100,7 +100,7 @@ fn stream(url: &str, partial: &Path, expected: &Expected, cancel: &AtomicBool, p
     let mut total = 0u64;
     loop {
         if cancel.load(Ordering::Relaxed) {
-            return Err("abgebrochen".into());
+            return Err("cancelled".into());
         }
         let read = reader.read(&mut buffer).map_err(|e| format!("{url}: {e}"))?;
         if read == 0 {
@@ -108,7 +108,7 @@ fn stream(url: &str, partial: &Path, expected: &Expected, cancel: &AtomicBool, p
         }
         total += read as u64;
         if total > expected.size {
-            return Err(format!("{url}: größer als im Manifest angegeben"));
+            return Err(format!("{url}: larger than the manifest says"));
         }
         hasher.update(&buffer[..read]);
         file.write_all(&buffer[..read]).map_err(|e| format!("{}: {e}", partial.display()))?;
@@ -121,7 +121,7 @@ fn stream(url: &str, partial: &Path, expected: &Expected, cancel: &AtomicBool, p
     }
     let sha = hex(&hasher.finalize());
     if sha != expected.sha256 {
-        return Err(format!("{url}: Prüfsumme stimmt nicht"));
+        return Err(format!("{url}: checksum does not match"));
     }
     Ok(())
 }

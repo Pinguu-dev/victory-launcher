@@ -25,13 +25,13 @@ function h(tag, className, text) {
 }
 
 function fmtNum(n) {
-  return Math.round(n).toLocaleString("de-DE");
+  return Math.round(n).toLocaleString("en-US");
 }
 
 function fmtBytes(bytes) {
-  if (bytes >= 1073741824) return (bytes / 1073741824).toLocaleString("de-DE", { maximumFractionDigits: 2 }) + " GB";
-  if (bytes >= 1048576) return (bytes / 1048576).toLocaleString("de-DE", { maximumFractionDigits: 1 }) + " MB";
-  if (bytes >= 1024) return Math.round(bytes / 1024).toLocaleString("de-DE") + " KB";
+  if (bytes >= 1073741824) return (bytes / 1073741824).toLocaleString("en-US", { maximumFractionDigits: 2 }) + " GB";
+  if (bytes >= 1048576) return (bytes / 1048576).toLocaleString("en-US", { maximumFractionDigits: 1 }) + " MB";
+  if (bytes >= 1024) return Math.round(bytes / 1024).toLocaleString("en-US") + " KB";
   return bytes + " B";
 }
 
@@ -45,8 +45,8 @@ function dateText(rfc) {
   if (!rfc) return "";
   const date = new Date(rfc);
   if (isNaN(date)) return rfc;
-  return date.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" }) + " " +
-    date.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+  return date.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) + " " +
+    date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 }
 
 class Eta {
@@ -84,10 +84,10 @@ class Eta {
 }
 
 function etaText(seconds) {
-  if (seconds === null) return "wird ermittelt…";
-  if (seconds === Infinity) return "wartet…";
-  if (seconds < 1) return "gleich fertig";
-  return "noch " + clock(seconds);
+  if (seconds === null) return "estimating…";
+  if (seconds === Infinity) return "waiting…";
+  if (seconds < 1) return "almost done";
+  return clock(seconds) + " left";
 }
 
 function toast(title, text, kind = "", life = 4500) {
@@ -102,7 +102,7 @@ function toast(title, text, kind = "", life = 4500) {
 
 let confirmed = null;
 let declined = null;
-function ask(title, text, yes, onYes, no = "Abbrechen", onNo = null) {
+function ask(title, text, yes, onYes, no = "Cancel", onNo = null) {
   $("#cfTitle").textContent = title;
   $("#cfText").textContent = text;
   $("#cfYes").textContent = yes;
@@ -134,7 +134,7 @@ function toggle(checked, onChange) {
 function select(options, current, onChange) {
   const element = h("select", "select");
   const values = options.map(option => Array.isArray(option) ? option : [option, option]);
-  if (current !== undefined && current !== null && !values.some(([value]) => value === current)) values.push([current, `${current} (aktuell)`]);
+  if (current !== undefined && current !== null && !values.some(([value]) => value === current)) values.push([current, `${current} (current)`]);
   values.forEach(([value, label]) => {
     const option = h("option", "", label);
     option.value = value;

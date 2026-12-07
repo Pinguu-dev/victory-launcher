@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Update veröffentlichen</title>
+<title>Publish update</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body class="ready">
@@ -33,77 +33,77 @@
     <svg class="brand-mark"><use href="#mark"/></svg>
     <div class="brand-text" data-drag><b>PINGUU</b><small>LAUNCHER</small></div>
   </div>
-  <span class="title-note" data-drag>Update veröffentlichen</span>
+  <span class="title-note" data-drag>Publish update</span>
   <div class="win">
-    <button id="btnMin" aria-label="Minimieren"><svg viewBox="0 0 12 12"><path d="M2 6.5h8"/></svg></button>
-    <button id="btnClose" class="close" aria-label="Schließen"><svg viewBox="0 0 12 12"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg></button>
+    <button id="btnMin" aria-label="Minimize"><svg viewBox="0 0 12 12"><path d="M2 6.5h8"/></svg></button>
+    <button id="btnClose" class="close" aria-label="Close"><svg viewBox="0 0 12 12"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg></button>
   </div>
 </header>
 
 <main class="pub-views">
   <section class="card">
-    <div class="card-head"><h2>Build</h2><span class="saved" id="pubSaved">Gespeichert</span></div>
+    <div class="card-head"><h2>Build</h2><span class="saved" id="pubSaved">Saved</span></div>
     <label class="field">
-      <span>Quellordner (bin)</span>
-      <div class="line"><input class="input" id="fSource" spellcheck="false"><button class="ghost small" id="pickSource">Wählen</button></div>
+      <span>Source folder (bin)</span>
+      <div class="line"><input class="input" id="fSource" spellcheck="false"><button class="ghost small" id="pickSource">Choose</button></div>
     </label>
     <label class="field">
-      <span>Ausschlüsse (ein Muster pro Zeile; * und ** wie üblich, ohne / gilt es für den Dateinamen)</span>
+      <span>Excludes (one pattern per line; * and ** as usual, a pattern without / matches the file name)</span>
       <textarea id="fExcludes" rows="7" spellcheck="false"></textarea>
-      <div class="line"><button class="link" id="resetExcludes">Standardliste wiederherstellen</button></div>
+      <div class="line"><button class="link" id="resetExcludes">Restore the default list</button></div>
     </label>
     <label class="field">
-      <span>Mitgelieferter Launcher</span>
-      <div class="line"><input class="input" id="fLauncher" spellcheck="false"><button class="ghost small" id="pickLauncher">Wählen</button></div>
+      <span>Launcher to ship</span>
+      <div class="line"><input class="input" id="fLauncher" spellcheck="false"><button class="ghost small" id="pickLauncher">Choose</button></div>
     </label>
     <label class="field">
-      <span>Launcher-Version im Manifest</span>
+      <span>Launcher version in the manifest</span>
       <input class="input" id="fLauncherVersion" spellcheck="false">
     </label>
     <div class="check-line">
       <span id="fShaderToggle"></span>
       <div>
-        <b>Shader-Liste mitliefern</b>
-        <small>Liefert cache\pipelines\ (created-pipelines.bin, created-shaders.bin, drawn-pipelines.txt, quad-pipelines.txt) aus dem Ordner neben bin mit. created-shaders.bin enthält Daten aus den Shadern des Spiels selbst. Der Launcher installiert diese Dateien nur, wenn die eigene Datei fehlt oder kleiner ist.</small>
+        <b>Ship the shader list</b>
+        <small>Ships cache\pipelines\ (created-pipelines.bin, created-shaders.bin, drawn-pipelines.txt, quad-pipelines.txt) from the folder next to bin. created-shaders.bin contains data from the game's own shaders. The launcher installs these files only where the local file is missing or smaller.</small>
       </div>
     </div>
     <div class="field">
-      <span>Build-Nummer (leer = automatisch: vorheriger Build + 1)</span>
-      <input class="input" id="fBuild" spellcheck="false" placeholder="automatisch">
+      <span>Build number (empty = automatic: previous build + 1)</span>
+      <input class="input" id="fBuild" spellcheck="false" placeholder="automatic">
     </div>
     <label class="field">
       <span>Commit</span>
-      <div class="line"><input class="input" id="fCommit" spellcheck="false"><button class="ghost small" id="readCommit">Neu lesen</button></div>
+      <div class="line"><input class="input" id="fCommit" spellcheck="false"><button class="ghost small" id="readCommit">Read again</button></div>
     </label>
     <label class="field">
-      <span>Repository für den Commit</span>
+      <span>Repository for the commit</span>
       <input class="input" id="fRepoDir" spellcheck="false">
     </label>
     <label class="field">
-      <span>Notizen</span>
+      <span>Notes</span>
       <textarea class="notes-input" id="fNotes" rows="4"></textarea>
     </label>
     <div class="field">
-      <span>Ziel</span>
+      <span>Target</span>
       <div id="fTarget"></div>
     </div>
     <label class="field" id="rowRepo">
-      <span>GitHub-Repository (über die angemeldete gh-CLI)</span>
+      <span>GitHub repository (through the signed-in gh CLI)</span>
       <input class="input" id="fRepo" spellcheck="false">
     </label>
     <label class="field" id="rowFolder">
-      <span>Zielordner (für einen eigenen Webserver oder zum Testen)</span>
-      <div class="line"><input class="input" id="fFolder" spellcheck="false"><button class="ghost small" id="pickFolder">Wählen</button></div>
+      <span>Target folder (for your own web server or for testing)</span>
+      <div class="line"><input class="input" id="fFolder" spellcheck="false"><button class="ghost small" id="pickFolder">Choose</button></div>
     </label>
   </section>
 
   <div class="pub-right">
     <section class="card">
-      <div class="card-head"><h2>Dateien</h2><span class="st-meta" id="fileTotals"></span></div>
+      <div class="card-head"><h2>Files</h2><span class="st-meta" id="fileTotals"></span></div>
       <div class="file-list selectable" id="fileList"></div>
     </section>
     <section class="card">
-      <div class="card-head"><h2>Vorschau</h2><button class="ghost small" id="btnPrepare">Vorschau erstellen</button></div>
+      <div class="card-head"><h2>Preview</h2><button class="ghost small" id="btnPrepare">Create preview</button></div>
       <div id="prepareProgress" hidden>
         <div class="bar"><i id="hashBar"></i></div>
         <div class="row-small"><span id="hashFile"></span><span id="hashCount"></span></div>
@@ -111,8 +111,8 @@
       <div id="preview" hidden>
         <div class="summary">
           <div><small>Build</small><b id="pvBuild"></b></div>
-          <div><small>Dateien</small><b id="pvFiles"></b></div>
-          <div><small>Hochladen</small><b id="pvUpload"></b></div>
+          <div><small>Files</small><b id="pvFiles"></b></div>
+          <div><small>Upload</small><b id="pvUpload"></b></div>
           <div><small>Launcher</small><b id="pvLauncher"></b></div>
         </div>
         <p class="hint" id="pvTarget"></p>
@@ -122,14 +122,14 @@
           <pre class="log selectable" id="pvManifest"></pre>
         </details>
       </div>
-      <p class="hint" id="pvEmpty">Noch keine Vorschau. Erst nach einer Vorschau lässt sich veröffentlichen.</p>
+      <p class="hint" id="pvEmpty">No preview yet. Publishing needs a preview first.</p>
       <div class="pub-actions">
         <span class="note" id="pvNote"></span>
-        <button class="primary" id="btnPublish" disabled>Veröffentlichen</button>
+        <button class="primary" id="btnPublish" disabled>Publish</button>
       </div>
     </section>
     <section class="card">
-      <div class="card-head"><h2>Protokoll</h2></div>
+      <div class="card-head"><h2>Log</h2></div>
       <pre class="log pub-log selectable" id="pubLog"></pre>
     </section>
   </div>
@@ -138,11 +138,11 @@
 <div id="scrim"></div>
 <div id="confirm" class="dialog" aria-hidden="true">
   <div class="modal-card small">
-    <h3 id="cfTitle">Sicher?</h3>
+    <h3 id="cfTitle">Are you sure?</h3>
     <p id="cfText"></p>
     <div class="modal-actions">
-      <button class="link" id="cfNo">Abbrechen</button>
-      <button class="primary" id="cfYes">Weiter</button>
+      <button class="link" id="cfNo">Cancel</button>
+      <button class="primary" id="cfYes">Continue</button>
     </div>
   </div>
 </div>

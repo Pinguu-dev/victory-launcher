@@ -2,7 +2,7 @@
 
 A desktop launcher for one build only: **Pinguu Rookery** (`pinguu.exe`). It installs and updates the build,
 starts the game exactly like the package's `launch.ps1`, precompiles shaders with a progress bar and an ETA, and
-edits the game's own `settings.ini` with a page generated from that file. The UI is German.
+edits the game's own `settings.ini` with a page generated from that file. The UI is English.
 
 Rust, [tao](https://github.com/tauri-apps/tao) + [wry](https://github.com/tauri-apps/wry) (WebView2). The page
 (`ui/`) is embedded, so `cargo build --release` produces a single `pinguu-launcher.exe`.
@@ -33,22 +33,22 @@ Like `package\bin\launch.ps1`: every inherited `PINGUU_*`/`LARP_*` variable is r
 working directory is the root; the arguments are
 `run "<game_dir>\game_scarlett_master.exe" --execute [--console series-s] [--stream-budget N] -- [-skipToIIS]`.
 stdout goes to `logs\play.log`, stderr to `logs\play.log.err`, which is appended to `play.log` after the exit. No
-console window. Only one instance: the launcher refuses while a `pinguu.exe` from this `bin\` runs, and **Beenden**
+console window. Only one instance: the launcher refuses while a `pinguu.exe` from this `bin\` runs, and **QUIT**
 kills it (also one started by the `.cmd` scripts).
 
 ## Shader preload
 
 `pinguu.exe` with `PINGUU_PRELOAD=1` makes every listed pipeline without a window and logs
 `splash: preload progress made=<n> of=<m> listed=<bool>` once a second, then `splash: preload done` and exits 0.
-The launcher shows made/of, the rate, the time left and the log (`logs\preload.log`). **Spielen** runs it first
+The launcher shows made/of, the rate, the time left and the log (`logs\preload.log`). **PLAY** runs it first
 whenever the sha256 of `bin\pinguu.exe` differs from the fingerprint of the last completed preload; the fingerprint
-is recorded only after `preload done` and exit code 0. **Shader vorladen** runs it on demand; cancelling kills the
+is recorded only after `preload done` and exit code 0. **Preload shaders** runs it on demand; cancelling kills the
 process and keeps what it translated. A preload after a translator change can take 15 minutes or more: that is not
 treated as a hang, and no cache is ever deleted.
 
 ## Game settings
 
-The page **Spieleinstellungen** is built from `data\7952987A\settings.ini` alone: one dropdown per key with the
+The page **Game settings** is built from `data\7952987A\settings.ini` alone: one dropdown per key with the
 values from its `Values:` line (ranges like `0 to 30` are expanded), the title and description from the comment
 line above, grouped by section. Nothing about the settings is hard-coded. Until the game has written the file,
 the page says so.
@@ -82,8 +82,8 @@ shader list is never replaced. Paths with `..`, backslashes or drive letters are
 - Update source in `launcher.json`, default
   `https://github.com/Pinguu-dev/victory-launcher/releases/latest/download/manifest.json`. A local path or folder
   works too. An unreachable source (also a 404 while nothing is published) is shown calmly as
-  "Kein Update-Server erreichbar".
-- Checked at start and on **Erneut prüfen**. Only files whose sha256 differs are downloaded into `update-tmp\`,
+  "No update server reachable".
+- Checked at start and on **Check again**. Only files whose sha256 differs are downloaded into `update-tmp\`,
   checked for size and sha256, and then (only while the game is not running) swapped in: old file to `.old`, new
   file in, `.old` deleted. Files that were in the previously installed manifest but not in the new one are removed;
   nothing else in `bin\` (for example a `dxgi.dll` mod) and nothing in `cache\`, `data\`, `logs\` is touched. An
@@ -91,28 +91,28 @@ shader list is never replaced. Paths with `..`, backslashes or drive letters are
 - If `manifest.launcher.sha256` differs from the running exe (and the exe lives in the root), the launcher
   downloads itself, renames the running exe to `pinguu-launcher.exe.old`, moves the new one in, restarts and exits;
   a leftover `.old` is deleted at the next start.
-- **Automatisch aktualisieren** (default on) installs at start before anything else; otherwise a banner shows the
-  notes and an **Aktualisieren** button.
+- **Update automatically** (default on) installs at start before anything else; otherwise a banner shows the
+  notes and an **Update** button.
 - A root holding only `pinguu-launcher.exe` works: the first start downloads everything into `bin\`, asks for the
-  game folder (checked for `game_scarlett_master.exe`), then **Spielen**.
+  game folder (checked for `game_scarlett_master.exe`), then **PLAY**.
 
 ### Publisher (owner only)
 
-`pinguu-launcher.exe --publisher` opens **Update veröffentlichen** (state in `publisher.json`):
+`pinguu-launcher.exe --publisher` opens **Publish update** (state in `publisher.json`):
 
 1. Source `bin` folder (default `E:\PinguuPort\Launch\bin`) with an editable exclude list (`bench-*.exe`,
    `dxgi.dll`, `menyooStuff/**`, `mfg-unlocker/**`, `RTX*MFG*`, `*.log`, `*.status.json`, `*.ini`, `launch.ps1`,
    `configure.ps1`, `*.off`, `*.pdb`; a pattern without `/` matches the file name), the resulting file list with
    sizes, the launcher exe to ship (default: the running one) and its version.
-2. Optional **Shader-Liste mitliefern** (off by default): ships `created-pipelines.bin`, `created-shaders.bin`,
+2. Optional **Ship the shader list** (off by default): ships `created-pipelines.bin`, `created-shaders.bin`,
    `drawn-pipelines.txt`, `quad-pipelines.txt` from `<source>\..\cache\pipelines\` as `seed` files.
    `created-shaders.bin` contains data taken from the game's own shaders.
 3. Build number (empty = previous + 1), commit (`git -C E:\PinguuPort\Source rev-parse --short HEAD`, editable),
    notes.
-4. Target: **GitHub-Release** (repo, default `Pinguu-dev/victory-launcher`, through the authenticated `gh` CLI) or
-   **Ordner** (for an own web server and for tests).
-5. **Vorschau erstellen** hashes everything, reads the previous manifest and lists new/changed/removed files and the
-   upload size. Nothing is published before **Veröffentlichen** is clicked and confirmed.
+4. Target: **GitHub release** (repo, default `Pinguu-dev/victory-launcher`, through the authenticated `gh` CLI) or
+   **Folder** (for an own web server and for tests).
+5. **Create preview** hashes everything, reads the previous manifest and lists new/changed/removed files and the
+   upload size. Nothing is published before **Publish** is clicked and confirmed.
 
 GitHub: the previous manifest comes from the latest release; only files whose sha256 is not already in it are
 uploaded, as assets named by their sha256 (unchanged files keep their previous absolute URLs). The release
@@ -122,9 +122,9 @@ and marked latest. Folder: `<sha256>` files and `manifest.json` (written last) g
 ### Trying it against a local folder
 
 ```
-pinguu-launcher.exe --publisher --root D:\pub-test        (target "Ordner" = D:\site, then Vorschau, Veröffentlichen)
+pinguu-launcher.exe --publisher --root D:\pub-test        (target "Folder" = D:\site, then Create preview, Publish)
 python -m http.server 8000 --bind 127.0.0.1 --directory D:\site
-pinguu-launcher.exe --root D:\client-test                 (Optionen → Update-Quelle: http://127.0.0.1:8000/manifest.json)
+pinguu-launcher.exe --root D:\client-test                 (Options → Update source: http://127.0.0.1:8000/manifest.json)
 ```
 
 Or write `{"update_url": "http://127.0.0.1:8000/manifest.json"}` into `D:\client-test\launcher.json` before the

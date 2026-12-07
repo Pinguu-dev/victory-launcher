@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -34,20 +34,20 @@
     <div class="brand-text" data-drag><b>PINGUU</b><small>LAUNCHER</small></div>
   </div>
   <nav class="tabs" id="tabs">
-    <button data-view="home" class="on">Start</button>
-    <button data-view="settings">Spieleinstellungen</button>
-    <button data-view="options">Optionen</button>
+    <button data-view="home" class="on">Home</button>
+    <button data-view="settings">Game settings</button>
+    <button data-view="options">Options</button>
   </nav>
   <div class="win">
-    <button id="btnMin" aria-label="Minimieren"><svg viewBox="0 0 12 12"><path d="M2 6.5h8"/></svg></button>
-    <button id="btnClose" class="close" aria-label="Schließen"><svg viewBox="0 0 12 12"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg></button>
+    <button id="btnMin" aria-label="Minimize"><svg viewBox="0 0 12 12"><path d="M2 6.5h8"/></svg></button>
+    <button id="btnClose" class="close" aria-label="Close"><svg viewBox="0 0 12 12"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg></button>
   </div>
 </header>
 
 <section id="splash">
   <svg class="splash-mark"><use href="#mark"/></svg>
   <h1>Pinguu Rookery</h1>
-  <p id="splashText">Wird gestartet…</p>
+  <p id="splashText">Starting…</p>
 </section>
 
 <main id="views">
@@ -58,7 +58,7 @@
           <div class="build-top">
             <svg class="build-badge"><use href="#mark"/></svg>
             <div>
-              <span class="eyebrow">Dein Build</span>
+              <span class="eyebrow">Your build</span>
               <b id="buildName">Pinguu Rookery</b>
               <small id="buildMeta">–</small>
             </div>
@@ -66,7 +66,7 @@
           <ul class="checks" id="checks"></ul>
         </div>
         <div class="card">
-          <div class="card-head"><h2>Schnellwahl</h2><span class="saved" id="quickSaved">Gespeichert</span></div>
+          <div class="card-head"><h2>Quick settings</h2><span class="saved" id="quickSaved">Saved</span></div>
           <div id="quick"></div>
         </div>
       </aside>
@@ -76,12 +76,12 @@
             <div class="update-icon"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 20h14"/></svg></div>
             <div class="update-text">
               <b id="updTitle">Updates</b>
-              <span id="updSub">Wird geprüft…</span>
+              <span id="updSub">Checking…</span>
             </div>
             <div class="update-actions">
-              <button class="ghost small" id="btnCheck">Erneut prüfen</button>
-              <button class="primary small" id="btnUpdate" hidden>Aktualisieren</button>
-              <button class="ghost small danger" id="btnUpdateCancel" hidden>Abbrechen</button>
+              <button class="ghost small" id="btnCheck">Check again</button>
+              <button class="primary small" id="btnUpdate" hidden>Update</button>
+              <button class="ghost small danger" id="btnUpdateCancel" hidden>Cancel</button>
             </div>
           </div>
           <div class="update-progress" id="updProgress" hidden>
@@ -96,13 +96,13 @@
             <svg class="hero-mark"><use href="#mark"/></svg>
           </div>
           <div class="hero-text">
-            <span class="eyebrow">GTA VI · Xbox-Series-Dateien</span>
+            <span class="eyebrow">GTA VI · Xbox Series files</span>
             <h3>Pinguu Rookery</h3>
-            <p id="heroNotes">Startet das Spiel mit deinem eigenen Build. Einstellungen aus dem Menü im Spiel (F10) findest du auch unter „Spieleinstellungen“.</p>
+            <p id="heroNotes">Starts the game with your own build. The settings from the in-game menu (F10) are also under “Game settings”.</p>
           </div>
         </div>
         <div class="card log-card">
-          <div class="card-head"><h2>Protokoll</h2><button class="link" id="btnOpenLog">play.log öffnen</button></div>
+          <div class="card-head"><h2>Log</h2><button class="link" id="btnOpenLog">Open play.log</button></div>
           <pre class="log selectable" id="log"></pre>
         </div>
       </div>
@@ -114,12 +114,12 @@
       <aside class="set-side">
         <label class="search">
           <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-          <input id="search" placeholder="Einstellung suchen" spellcheck="false">
+          <input id="search" placeholder="Search settings" spellcheck="false">
         </label>
         <nav id="sections"></nav>
         <div class="set-file">
           <small id="setPath" class="selectable">–</small>
-          <button class="ghost small" id="btnOpenSettings">Datei öffnen</button>
+          <button class="ghost small" id="btnOpenSettings">Open file</button>
         </div>
       </aside>
       <div class="set-main">
@@ -132,12 +132,12 @@
   <section class="view" id="view-options">
     <div class="options-grid">
       <div class="card">
-        <div class="card-head"><h2>Startoptionen</h2><span class="saved" id="optSaved">Gespeichert</span></div>
-        <p class="hint">Steht in <code>options.ini</code> im Installationsordner; die alten .cmd-Skripte lesen dieselbe Datei.</p>
+        <div class="card-head"><h2>Launch options</h2><span class="saved" id="optSaved">Saved</span></div>
+        <p class="hint">Stored in <code>options.ini</code> in the install folder; the old .cmd scripts read the same file.</p>
         <div id="launchOptions"></div>
       </div>
       <div class="card">
-        <div class="card-head"><h2>Launcher</h2><span class="saved" id="cfgSaved">Gespeichert</span></div>
+        <div class="card-head"><h2>Launcher</h2><span class="saved" id="cfgSaved">Saved</span></div>
         <div id="launcherOptions"></div>
         <div class="about">
           <span id="aboutVersion">Pinguu Launcher</span>
@@ -151,40 +151,40 @@
 <footer class="dock" id="dock">
   <div class="status" id="status" data-state="idle">
     <div class="st-row">
-      <div class="st-title"><i class="live"></i><span id="stTitle">Bereit</span></div>
+      <div class="st-title"><i class="live"></i><span id="stTitle">Ready</span></div>
       <span class="st-meta" id="stMeta"></span>
     </div>
     <div class="bar dock-bar"><i id="dockBar"></i></div>
     <div class="st-row small"><span id="stSub"></span><span id="stRight"></span></div>
   </div>
-  <button class="ghost tall" id="btnPreload" title="Alle Shader und Pipelines jetzt vorbereiten">
+  <button class="ghost tall" id="btnPreload" title="Prepare every shader and pipeline now">
     <svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>
-    <span>Shader<br><small>vorladen</small></span>
+    <span>Preload<br><small>shaders</small></span>
   </button>
-  <button class="icon-btn" id="btnFolder" title="Installationsordner öffnen">
+  <button class="icon-btn" id="btnFolder" title="Open the install folder">
     <svg viewBox="0 0 24 24"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4.6l2 2h8.4A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/></svg>
   </button>
-  <button class="play" id="btnPlay"><span class="play-label" id="playLabel">SPIELEN</span></button>
+  <button class="play" id="btnPlay"><span class="play-label" id="playLabel">PLAY</span></button>
 </footer>
 
 <section id="preload" aria-hidden="true">
   <div class="pl-card">
-    <span class="eyebrow">Shader vorladen</span>
-    <h2 id="plTitle">Wird gestartet…</h2>
-    <p id="plSub">pinguu.exe liest die Liste der Pipelines.</p>
+    <span class="eyebrow">Shader preload</span>
+    <h2 id="plTitle">Starting…</h2>
+    <p id="plSub">pinguu.exe is reading the pipeline list.</p>
     <div class="pl-big"><b id="plPct">0</b><span>%</span></div>
     <div class="bar pl-bar"><i id="plBar"></i></div>
     <div class="stats">
-      <div><small>Fertig</small><b id="plCount">–</b></div>
-      <div><small>Tempo</small><b id="plRate">–</b></div>
-      <div><small>Restzeit</small><b id="plEta">–</b></div>
-      <div><small>Verstrichen</small><b id="plElapsed">0:00</b></div>
+      <div><small>Done</small><b id="plCount">–</b></div>
+      <div><small>Rate</small><b id="plRate">–</b></div>
+      <div><small>Time left</small><b id="plEta">–</b></div>
+      <div><small>Elapsed</small><b id="plElapsed">0:00</b></div>
     </div>
     <pre class="log pl-log selectable" id="plLog"></pre>
-    <p class="pl-note">Nach einer Änderung am Übersetzer kann das 15 Minuten und länger dauern – das ist normal. Abbrechen behält alles, was schon fertig ist.</p>
+    <p class="pl-note">After a translator change this can take 15 minutes or more – that is normal. Cancelling keeps everything already done.</p>
     <div class="pl-actions">
-      <button class="link" id="plHide">Im Hintergrund weiter</button>
-      <button class="ghost danger" id="plCancel">Abbrechen</button>
+      <button class="link" id="plHide">Continue in background</button>
+      <button class="ghost danger" id="plCancel">Cancel</button>
     </div>
   </div>
 </section>
@@ -194,27 +194,27 @@
 <div id="modal" class="dialog" aria-hidden="true">
   <div class="modal-card">
     <svg class="modal-mark"><use href="#mark"/></svg>
-    <h3>Spielordner wählen</h3>
-    <p>Der Ordner, in dem <code>game_scarlett_master.exe</code> liegt.</p>
+    <h3>Choose the game folder</h3>
+    <p>The folder that holds <code>game_scarlett_master.exe</code>.</p>
     <div class="path-row">
-      <input class="input" id="pathInput" spellcheck="false" placeholder="E:\Spiele\...">
-      <button class="ghost" id="btnBrowse">Durchsuchen</button>
+      <input class="input" id="pathInput" spellcheck="false" placeholder="E:\Games\...">
+      <button class="ghost" id="btnBrowse">Browse</button>
     </div>
     <p class="error" id="pathError"></p>
     <div class="modal-actions">
-      <button class="link" id="modalCancel">Abbrechen</button>
-      <button class="primary" id="modalOk">Übernehmen</button>
+      <button class="link" id="modalCancel">Cancel</button>
+      <button class="primary" id="modalOk">Apply</button>
     </div>
   </div>
 </div>
 
 <div id="confirm" class="dialog" aria-hidden="true">
   <div class="modal-card small">
-    <h3 id="cfTitle">Sicher?</h3>
+    <h3 id="cfTitle">Are you sure?</h3>
     <p id="cfText"></p>
     <div class="modal-actions">
-      <button class="link" id="cfNo">Abbrechen</button>
-      <button class="primary" id="cfYes">Weiter</button>
+      <button class="link" id="cfNo">Cancel</button>
+      <button class="primary" id="cfYes">Continue</button>
     </div>
   </div>
 </div>

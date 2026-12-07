@@ -25,7 +25,7 @@ handlers.preparing = () => {
 
 handlers.hash_progress = message => {
   $("#hashBar").style.width = (message.total ? (message.done / message.total) * 100 : 0).toFixed(1) + "%";
-  $("#hashFile").textContent = message.file || "Vorheriges Manifest wird gelesen…";
+  $("#hashFile").textContent = message.file || "Reading the previous manifest…";
   $("#hashCount").textContent = `${message.done} / ${message.total}`;
 };
 
@@ -42,14 +42,14 @@ handlers.prepare_failed = message => {
   pub.busy = false;
   $("#prepareProgress").hidden = true;
   $("#pvEmpty").hidden = false;
-  toast("Vorschau nicht möglich", message.reason, "error", 9000);
-  log("Fehler: " + message.reason);
+  toast("Cannot create the preview", message.reason, "error", 9000);
+  log("Error: " + message.reason);
   renderActions();
 };
 
 handlers.publishing = () => {
   pub.busy = true;
-  log(`Veröffentliche Build ${pub.preview.build} nach ${pub.preview.destination}`);
+  log(`Publishing build ${pub.preview.build} to ${pub.preview.destination}`);
   renderActions();
 };
 
@@ -57,8 +57,8 @@ handlers.publish_log = message => log(message.line);
 
 handlers.published = () => {
   pub.busy = false;
-  log("Fertig.");
-  toast("Veröffentlicht", `Build ${pub.preview.build} ist online.`);
+  log("Done.");
+  toast("Published", `Build ${pub.preview.build} is online.`);
   pub.preview = null;
   $("#preview").hidden = true;
   $("#pvEmpty").hidden = false;
@@ -67,14 +67,14 @@ handlers.published = () => {
 
 handlers.publish_failed = message => {
   pub.busy = false;
-  log("Fehler: " + message.reason);
-  toast("Veröffentlichen fehlgeschlagen", message.reason, "error", 10000);
+  log("Error: " + message.reason);
+  toast("Publishing failed", message.reason, "error", 10000);
   renderActions();
 };
 
 function log(line) {
   const box = $("#pubLog");
-  box.textContent += (box.textContent ? "\n" : "") + `[${new Date().toLocaleTimeString("de-DE")}] ${line}`;
+  box.textContent += (box.textContent ? "\n" : "") + `[${new Date().toLocaleTimeString("en-GB")}] ${line}`;
   box.scrollTop = box.scrollHeight;
 }
 
@@ -95,7 +95,7 @@ function fillForm() {
   shader.appendChild(toggle(s.ship_shader_list, on => { pub.settings.ship_shader_list = on; changed(true); }));
   const target = $("#fTarget");
   target.innerHTML = "";
-  target.appendChild(segmented([["github", "GitHub-Release"], ["folder", "Ordner"]], s.target, value => { pub.settings.target = value; renderTarget(); changed(true); }));
+  target.appendChild(segmented([["github", "GitHub-Release"], ["folder", "Folder"]], s.target, value => { pub.settings.target = value; renderTarget(); changed(true); }));
   renderTarget();
 }
 
@@ -151,7 +151,7 @@ function renderFiles(files, error) {
     list.appendChild(row);
     if (!file.excluded) { count++; bytes += file.size; }
   });
-  $("#fileTotals").textContent = `${count} Dateien · ${fmtBytes(bytes)}`;
+  $("#fileTotals").textContent = `${count} files · ${fmtBytes(bytes)}`;
 }
 
 function renderPreview() {
@@ -159,11 +159,11 @@ function renderPreview() {
   if (!p) return;
   $("#preview").hidden = false;
   $("#pvEmpty").hidden = true;
-  $("#pvBuild").textContent = p.build + (p.previous_build ? ` (vorher ${p.previous_build})` : "");
+  $("#pvBuild").textContent = p.build + (p.previous_build ? ` (previously ${p.previous_build})` : "");
   $("#pvFiles").textContent = `${p.files} · ${fmtBytes(p.total_bytes)}`;
   $("#pvUpload").textContent = `${p.uploads} · ${fmtBytes(p.upload_bytes)}`;
-  $("#pvLauncher").textContent = p.diff.launcher_changed ? "neu" : "unverändert";
-  $("#pvTarget").textContent = `Ziel: ${p.destination}` + (p.commit ? ` · Commit ${p.commit}` : "") + (p.previous_note ? ` · ${p.previous_note}` : "");
+  $("#pvLauncher").textContent = p.diff.launcher_changed ? "new" : "unchanged";
+  $("#pvTarget").textContent = `Target: ${p.destination}` + (p.commit ? ` · Commit ${p.commit}` : "") + (p.previous_note ? ` · ${p.previous_note}` : "");
   const diff = $("#pvDiff");
   diff.innerHTML = "";
   const lines = [
@@ -171,20 +171,20 @@ function renderPreview() {
     ...p.diff.changed.map(c => ["chg", "~ " + c.path, c.size]),
     ...p.diff.removed.map(c => ["del", "- " + c.path, c.size]),
   ];
-  if (!lines.length) diff.appendChild(h("div", "", "Keine Datei geändert."));
+  if (!lines.length) diff.appendChild(h("div", "", "No file changed."));
   lines.forEach(([kind, text, size]) => {
     const row = h("div", kind);
     row.textContent = `${text}  (${fmtBytes(size)})`;
     diff.appendChild(row);
   });
-  diff.appendChild(h("div", "", `${p.diff.unchanged} Dateien unverändert.`));
+  diff.appendChild(h("div", "", `${p.diff.unchanged} files unchanged.`));
   $("#pvManifest").textContent = p.manifest;
 }
 
 function renderActions() {
   $("#btnPrepare").disabled = pub.busy;
   $("#btnPublish").disabled = pub.busy || !pub.preview;
-  $("#pvNote").textContent = pub.preview ? "Nichts wird hochgeladen, bevor du hier klickst." : "";
+  $("#pvNote").textContent = pub.preview ? "Nothing is uploaded before you click here." : "";
 }
 
 setupChrome();
@@ -217,16 +217,16 @@ $("#btnPublish").addEventListener("click", () => {
   const p = pub.preview;
   if (!p) return;
   ask(
-    `Build ${p.build} veröffentlichen?`,
-    `${p.uploads} Datei(en) mit ${fmtBytes(p.upload_bytes)} gehen nach ${p.destination}; danach sehen alle Launcher dieses Update.`,
-    "Veröffentlichen",
+    `Publish build ${p.build}?`,
+    `${p.uploads} file(s) with ${fmtBytes(p.upload_bytes)} go to ${p.destination}; after that every launcher sees this update.`,
+    "Publish",
     () => send("pub_publish", { id: pub.previewId }),
   );
 });
 $("#scrim").addEventListener("click", () => closeAsk(false));
 window.beforeClose = () => {
   if (!pub.busy) return true;
-  ask("Noch beschäftigt", "Gerade wird gehasht oder veröffentlicht. Trotzdem schließen?", "Schließen", () => send("close"));
+  ask("Still busy", "Hashing or publishing is in progress. Close anyway?", "Close", () => send("close"));
   return false;
 };
 

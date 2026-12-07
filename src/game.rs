@@ -79,7 +79,7 @@ pub fn plan(layout: &Layout, options: &LaunchOptions, config: &Config, kind: Kin
     }
     let exe = layout.pinguu_exe();
     if !exe.is_file() {
-        return Err("bin\\pinguu.exe fehlt: erst aktualisieren.".into());
+        return Err("bin\\pinguu.exe is missing: update first.".into());
     }
     let mut env = environment(layout, options)?;
     if kind == Kind::Preload {
@@ -130,7 +130,7 @@ pub fn spawn(layout: &Layout, plan: StartPlan, kind: Kind, mut report: impl FnMu
     for (name, value) in &plan.env {
         command.env(name, value);
     }
-    let mut child = command.spawn().map_err(|e| format!("pinguu.exe startet nicht: {e}"))?;
+    let mut child = command.spawn().map_err(|e| format!("pinguu.exe does not start: {e}"))?;
     let pid = child.id();
     let log = plan.log.clone();
     std::thread::spawn(move || {

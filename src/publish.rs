@@ -184,7 +184,7 @@ pub struct SourceFile {
 }
 
 fn hashed(path: String, source: PathBuf, mode: FileMode) -> Result<SourceFile, String> {
-    let stamp = stamp(&source).ok_or_else(|| format!("{} fehlt", source.display()))?;
+    let stamp = stamp(&source).ok_or_else(|| format!("{} is missing", source.display()))?;
     let sha256 = sha256_file(&source).map_err(|e| format!("{}: {e}", source.display()))?;
     Ok(SourceFile { path, source, size: stamp.size, sha256, mode, stamp })
 }
@@ -283,9 +283,9 @@ fn previous_manifest(settings: &PublisherSettings, layout: &Layout) -> (Option<M
             match std::fs::read(&path) {
                 Ok(bytes) => match manifest::parse(&bytes) {
                     Ok(previous) => (Some(previous), base, String::new()),
-                    Err(e) => (None, base, format!("Vorheriges Manifest unlesbar: {e}")),
+                    Err(e) => (None, base, format!("Previous manifest unreadable: {e}")),
                 },
-                Err(_) => (None, base, "Noch kein Manifest in diesem Ordner.".into()),
+                Err(_) => (None, base, "No manifest in this folder yet.".into()),
             }
         }
         Target::Github => {
@@ -301,7 +301,7 @@ fn previous_manifest(settings: &PublisherSettings, layout: &Layout) -> (Option<M
                     let base = format!("{}{MANIFEST_NAME}", github_base(&settings.repo, &format!("build-{}", previous.build)));
                     (Some(previous), base, String::new())
                 }
-                Err(e) => (None, String::new(), format!("Kein vorheriges Manifest im neuesten Release ({e}).")),
+                Err(e) => (None, String::new(), format!("No previous manifest in the latest release ({e}).")),
             }
         }
     }
@@ -312,7 +312,7 @@ pub fn prepare(settings: &PublisherSettings, layout: &Layout, progress: &mut dyn
     walk(Path::new(&settings.source_bin), "", &mut found)?;
     found.retain(|(relative, _, _)| !excluded(&settings.excludes, relative));
     if !found.iter().any(|(relative, _, _)| relative.eq_ignore_ascii_case("pinguu.exe")) {
-        return Err(format!("{} enthält keine pinguu.exe", settings.source_bin));
+        return Err(format!("{} holds no pinguu.exe", settings.source_bin));
     }
     let mut sources: Vec<(String, PathBuf, FileMode)> = found.into_iter().map(|(relative, path, _)| (format!("bin/{relative}"), path, FileMode::Replace)).collect();
     if settings.ship_shader_list
@@ -356,13 +356,13 @@ pub fn build(
     let previous_build = previous.as_ref().map_or(0, |m| m.build);
     let build = settings.build.unwrap_or(previous_build + 1);
     if build <= previous_build {
-        return Err(format!("Build {build} ist nicht größer als der veröffentlichte Build {previous_build}"));
+        return Err(format!("Build {build} is not greater than the published build {previous_build}"));
     }
     if settings.target == Target::Github && !settings.repo.contains('/') {
-        return Err("Repository als besitzer/name angeben".into());
+        return Err("Give the repository as owner/name".into());
     }
     if settings.target == Target::Folder && settings.folder.trim().is_empty() {
-        return Err("Zielordner fehlt".into());
+        return Err("Target folder is missing".into());
     }
     let tag = format!("build-{build}");
     let mut known_urls: HashMap<String, String> = HashMap::new();
@@ -449,7 +449,7 @@ pub fn diff(previous: Option<&Manifest>, next: &Manifest) -> Diff {
 fn unchanged_sources(prepared: &Prepared) -> Result<(), String> {
     for file in prepared.files.iter().chain(prepared.launcher.iter()) {
         if stamp(&file.source).as_ref() != Some(&file.stamp) {
-            return Err(format!("{} hat sich seit der Vorschau geändert: bitte neue Vorschau erstellen", file.source.display()));
+            return Err(format!("{} changed since the preview: please create a new preview", file.source.display()));
         }
     }
     Ok(())
@@ -478,7 +478,7 @@ fn publish_folder(prepared: &Prepared, log: &mut dyn FnMut(String)) -> Result<()
         std::fs::rename(&part, &target).map_err(|e| format!("{}: {e}", target.display()))?;
     }
     write_atomic(&folder.join(MANIFEST_NAME), &manifest_bytes(prepared)?)?;
-    log(format!("manifest.json für Build {} geschrieben: {}", prepared.manifest.build, folder.join(MANIFEST_NAME).display()));
+    log(format!("manifest.json for build {} written: {}", prepared.manifest.build, folder.join(MANIFEST_NAME).display()));
     Ok(())
 }
 
@@ -487,7 +487,7 @@ pub fn gh(args: &[&str]) -> Result<String, String> {
         .args(args)
         .creation_flags(CREATE_NO_WINDOW)
         .output()
-        .map_err(|e| format!("gh startet nicht: {e}"))?;
+        .map_err(|e| format!("gh does not start: {e}"))?;
     let text = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr)).trim().to_owned();
     if out.status.success() { Ok(text) } else { Err(if text.is_empty() { format!("gh: Exit-Code {:?}", out.status.code()) } else { text }) }
 }
@@ -522,7 +522,7 @@ fn publish_github(prepared: &Prepared, layout: &Layout, log: &mut dyn FnMut(Stri
     let stage = layout.publish_tmp().join(prepared.tag());
     let _ = std::fs::remove_dir_all(&stage);
     std::fs::create_dir_all(&stage).map_err(|e| format!("{}: {e}", stage.display()))?;
-    log(format!("Bereite {} Dateien in {} vor", prepared.uploads.len(), stage.display()));
+    log(format!("Staging {} files in {}", prepared.uploads.len(), stage.display()));
     for upload in &prepared.uploads {
         let target = stage.join(&upload.sha256);
         if std::fs::hard_link(&upload.source, &target).is_err() {
@@ -544,7 +544,7 @@ fn publish_github(prepared: &Prepared, layout: &Layout, log: &mut dyn FnMut(Stri
         }
     }
     let _ = std::fs::remove_dir_all(&stage);
-    log(format!("Release {} veröffentlicht und als neuestes markiert.", prepared.tag()));
+    log(format!("Release {} published and marked latest.", prepared.tag()));
     Ok(())
 }
 

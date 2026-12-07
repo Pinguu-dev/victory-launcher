@@ -142,21 +142,21 @@ fn expand_values(list: &str) -> Vec<String> {
 
 pub fn set(path: &Path, section: &str, key: &str, value: &str) -> Result<(), String> {
     if value.contains(['\r', '\n', ';']) || value.trim() != value || value.is_empty() {
-        return Err(format!("Ungültiger Wert für {key}"));
+        return Err(format!("Invalid value for {key}"));
     }
     let bytes = std::fs::read(path).map_err(|e| format!("settings.ini: {e}"))?;
-    let text = String::from_utf8(bytes).map_err(|_| "settings.ini ist nicht in UTF-8 gespeichert.".to_string())?;
+    let text = String::from_utf8(bytes).map_err(|_| "settings.ini is not saved as UTF-8.".to_string())?;
     let (_, sections) = parse(&text);
     let setting = sections
         .iter()
         .filter(|s| s.name.eq_ignore_ascii_case(section))
         .flat_map(|s| s.settings.iter())
         .find(|s| s.key.eq_ignore_ascii_case(key))
-        .ok_or_else(|| format!("{key} steht nicht in [{section}]"))?;
+        .ok_or_else(|| format!("{key} is not in [{section}]"))?;
     if !setting.values.is_empty() && !setting.values.iter().any(|v| v == value) && setting.value != value {
-        return Err(format!("{value} ist kein erlaubter Wert für {key}"));
+        return Err(format!("{value} is not an allowed value for {key}"));
     }
-    let next = ini::set_value(&text, Some(section), key, value).ok_or_else(|| format!("{key} steht nicht in [{section}]"))?;
+    let next = ini::set_value(&text, Some(section), key, value).ok_or_else(|| format!("{key} is not in [{section}]"))?;
     let temp = path.with_extension("ini.launcher-tmp");
     std::fs::write(&temp, &next).map_err(|e| format!("settings.ini: {e}"))?;
     if std::fs::rename(&temp, path).is_ok() {
