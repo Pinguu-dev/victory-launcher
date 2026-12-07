@@ -179,6 +179,31 @@ fn main() {
     });
 }
 
+fn hide_urls(text: &str) -> String {
+    text.split(' ')
+        .map(|word| {
+            let at = word.find("https://").or_else(|| word.find("http://"));
+            match at {
+                Some(at) => {
+                    let url = &word[at..];
+                    let tail = &url[url.trim_end_matches([':', ')', ',', ';']).len()..];
+                    format!("{}the update server{tail}", &word[..at])
+                }
+                None => word.to_owned(),
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+fn public_config(config: &Config) -> Value {
+    let mut value = serde_json::to_value(config).unwrap_or(Value::Null);
+    if let Some(map) = value.as_object_mut() {
+        map.remove("update_url");
+    }
+    value
+}
+
 fn build_webview(context: &mut WebContext, window: &Window, proxy: EventLoopProxy<UserEvent>, mode: Mode) -> WebView {
     WebViewBuilder::new_with_web_context(context)
         .with_background_color((10, 9, 16, 255))
@@ -296,7 +321,6 @@ impl App {
                     "intro" => self.config.intro = value.as_bool().unwrap_or(false),
                     "auto_update" => self.config.auto_update = value.as_bool().unwrap_or(true),
                     "preload_before_play" => self.config.preload_before_play = value.as_bool().unwrap_or(true),
-                    "update_url" => self.config.update_url = value.as_str().unwrap_or_default().trim().to_owned(),
                     _ => return,
                 }
                 match self.config.save(&self.layout) {
@@ -506,12 +530,14 @@ impl App {
         self.update.ready = None;
         match checked {
             Checked::Unreachable(reason) => {
+                config::log(&self.layout, &format!("update check: {reason}"));
                 self.update.status = "unreachable";
-                self.update.detail = reason;
+                self.update.detail = hide_urls(&reason);
             }
             Checked::Invalid(reason) => {
+                config::log(&self.layout, &format!("update check: {reason}"));
                 self.update.status = "invalid";
-                self.update.detail = reason;
+                self.update.detail = hide_urls(&reason);
             }
             Checked::Ready(ready) => {
                 let wanted = ready.has_files() || ready.self_update().is_some();
@@ -588,7 +614,7 @@ impl App {
             Err(reason) => {
                 config::log(&self.layout, &format!("update: {reason}"));
                 self.update.status = "error";
-                self.update.detail = reason;
+                self.update.detail = hide_urls(&reason);
                 self.send_update();
                 self.send_state();
             }
@@ -611,7 +637,7 @@ impl App {
             Err(reason) => {
                 config::log(&self.layout, &format!("launcher update: {reason}"));
                 self.update.status = "error";
-                self.update.detail = reason;
+                self.update.detail = hide_urls(&reason);
                 self.send_update();
             }
         }
@@ -622,7 +648,6 @@ impl App {
         json!({
             "status": self.update.status,
             "detail": self.update.detail,
-            "source": self.config.update_url,
             "auto": self.config.auto_update,
             "build": ready.map(|r| r.manifest.build),
             "commit": ready.map(|r| r.manifest.commit.clone()),
@@ -660,7 +685,7 @@ impl App {
             "type": "state",
             "version": env!("CARGO_PKG_VERSION"),
             "root": self.layout.root.to_string_lossy(),
-            "config": self.config,
+            "config": public_config(&self.config),
             "options": options,
             "resolutions": options::RESOLUTIONS,
             "frame_rates": options::FRAME_RATES,
@@ -833,5 +858,18 @@ impl App {
 
     fn emit(&self, value: Value) {
         let _ = self.webview.evaluate_script(&format!("window.__pinguu&&window.__pinguu({value})"));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn hides_urls() {
+        assert_eq!(
+            super::hide_urls("https://github.com/o/r/releases/latest/download/manifest.json: HTTP 404"),
+            "the update server: HTTP 404"
+        );
+        assert_eq!(super::hide_urls("no update source set"), "no update source set");
+        assert_eq!(super::hide_urls("(https://api.github.com/x) failed"), "(the update server) failed");
     }
 }

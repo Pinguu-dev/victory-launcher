@@ -899,7 +899,7 @@ function launcherRows() {
   const s = app.s;
   const rows = [];
   rows.push(optionRow("Update automatically", "Installs new builds at start, before anything else happens.", toggle(s.config.auto_update, v => setConfig("auto_update", v))));
-  rows.push(optionRow("Update source", "Address of the manifest.json (or a folder).", [textInput(s.config.update_url, "", v => setConfig("update_url", v)), button("Check", () => send("check_update"))]));
+  rows.push(optionRow("Check for updates", "Asks the update server for a new build now.", button("Check", () => send("check_update"))));
   rows.push(optionRow("Preload shaders before playing", "After every new pinguu.exe, build all pipelines once before the game starts.", toggle(s.config.preload_before_play, v => setConfig("preload_before_play", v))));
   rows.push(optionRow("As Xbox Series S", "Otherwise the game sees a Series X.", toggle(s.config.series_s, v => setConfig("series_s", v))));
   rows.push(optionRow("Show the intro video", "Otherwise the game goes straight to the menu (-skipToIIS).", toggle(s.config.intro, v => setConfig("intro", v))));
