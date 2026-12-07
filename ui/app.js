@@ -13,7 +13,7 @@ const ICONS = {
   launcher: "M12 3v12M7 10l5 5 5-5M5 20h14",
 };
 const LAUNCHER_CATS = [
-  { id: "launch", label: "Launch options", sub: "Game folder, resolution, frame rate, add-ons" },
+  { id: "launch", label: "Launch options", sub: "Game folder, streaming budget, add-ons" },
   { id: "launcher", label: "Launcher", sub: "Updates, preload, console, folders" },
 ];
 
@@ -275,12 +275,38 @@ function setConfig(key, value) {
   send("set_config", { key, value });
 }
 
-function resolutionOptions() {
-  return [["default", "Default"], ...app.s.resolutions.map(r => [r, r.replace("x", " × ")])];
+function pictureSetting(key) {
+  const section = (app.s.settings.sections || []).find(x => x.name.toLowerCase() === "picture");
+  return section ? section.settings.find(x => x.key === key) || null : null;
 }
 
-function frameRateOptions() {
-  return app.s.frame_rates.map(r => [r, /^\d+$/.test(r) ? `${r} FPS` : r]);
+function setPicture(key, value) {
+  send("set_game_setting", { section: "picture", key, value });
+}
+
+function pictureLabel(key, value) {
+  if (value === "default") return "Default";
+  if (value === "unlimited") return "Unlimited";
+  if (key === "frame_rate") return /^\d+$/.test(value) ? `${value} FPS` : value;
+  return value.replace("x", " × ");
+}
+
+function pictureOptions(setting) {
+  const values = setting.values.includes(setting.value) ? setting.values : [setting.value, ...setting.values];
+  return values.map(v => [v, pictureLabel(setting.key, v)]);
+}
+
+function pictureStepper(key) {
+  const setting = pictureSetting(key);
+  return setting && stepper(pictureOptions(setting), setting.value, v => setPicture(key, v));
+}
+
+function pictureShort(key) {
+  const setting = pictureSetting(key);
+  if (!setting) return "–";
+  if (setting.value === "default") return "Default";
+  if (setting.value === "unlimited") return "∞";
+  return setting.value.replace("x", "×");
 }
 
 function quickRow(label, control) {
@@ -293,10 +319,12 @@ function renderQuick() {
   const s = app.s;
   const box = $("#quickList");
   box.innerHTML = "";
+  const frameRate = pictureStepper("frame_rate");
+  const resolution = pictureStepper("resolution");
   box.append(
     quickRow("Console", stepper([[false, "Series X"], [true, "Series S"]], s.config.series_s, v => setConfig("series_s", v))),
-    quickRow("Frame rate", stepper(frameRateOptions(), s.options.frame_rate, v => setOption("frame_rate", v))),
-    quickRow("Resolution", stepper(resolutionOptions(), s.options.resolution, v => setOption("resolution", v))),
+    ...(frameRate ? [quickRow("Frame rate", frameRate)] : []),
+    ...(resolution ? [quickRow("Resolution", resolution)] : []),
     quickRow("Intro video", toggle(s.config.intro, v => setConfig("intro", v))),
   );
 }
@@ -307,8 +335,8 @@ function renderChips(animate) {
   const installed = s.installed;
   const list = [
     ["Console", s.config.series_s ? "Series S" : "Series X", s.config.series_s],
-    ["FPS", s.options.frame_rate, false],
-    ["Resolution", s.options.resolution === "default" ? "Default" : s.options.resolution.replace("x", "×"), s.options.resolution !== "default"],
+    ["FPS", pictureShort("frame_rate"), false],
+    ["Resolution", pictureShort("resolution"), !["default", "–"].includes(pictureShort("resolution"))],
     ["Intro", s.config.intro ? "On" : "Off", s.config.intro],
     ["Shaders", s.preload_needed ? "Preload" : "Ready", s.preload_needed],
     ["Build", installed ? String(installed.build) : "–", false],
@@ -472,7 +500,11 @@ function renderDock() {
     setStatus("error", "Not ready to start yet", s.launch_problem, "");
     return;
   }
-  const parts = [s.config.series_s ? "Series S" : "Series X", `${s.options.frame_rate} FPS`, s.options.resolution === "default" ? "default resolution" : s.options.resolution];
+  const frameRate = pictureSetting("frame_rate");
+  const resolution = pictureSetting("resolution");
+  const parts = [s.config.series_s ? "Series S" : "Series X"];
+  if (frameRate) parts.push(frameRate.value === "default" ? "default frame rate" : pictureLabel("frame_rate", frameRate.value).replace("Unlimited", "unlimited FPS"));
+  if (resolution) parts.push(resolution.value === "default" ? "default resolution" : resolution.value);
   setStatus("idle", "Ready to play", parts.join(" · ") + (s.preload_needed && s.config.preload_before_play ? " · shaders are preloaded first" : ""), "");
 }
 
@@ -877,8 +909,6 @@ function launchRows() {
   const o = s.options;
   const rows = [];
   rows.push(optionRow("Game folder", o.game_dir_from === "game-dir.txt" ? "Taken from game-dir.txt." : "The folder with game_scarlett_master.exe.", [h("span", "path selectable", o.game_dir || "not chosen"), button("Change", openModal)]));
-  rows.push(optionRow("Resolution", "Output size; the game sets it once at start.", stepper(resolutionOptions(), o.resolution, v => setOption("resolution", v), true)));
-  rows.push(optionRow("Frame rate", "Frames per second the game aims for. Wins over the limit in the menu (F10).", choice(frameRateOptions(), o.frame_rate, v => setOption("frame_rate", v))));
   rows.push(optionRow("Streaming budget (MB)", "Empty = default. A smaller number than the game's (6236 as Series X, 3977 as Series S) for cards with little memory, about 2000.",
     textInput(o.stream_budget === "default" ? "" : o.stream_budget, "default", v => setOption("stream_budget", v || "default"), "input number-input")));
   const parts = ownedParts(o.owned);

@@ -105,6 +105,9 @@ struct App {
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let layout = Layout::from_args(&args);
+    for line in options::move_to_settings(&layout) {
+        config::log(&layout, &line);
+    }
     if let Some(command) = cli::wanted(&args) {
         std::process::exit(cli::run(&command, &args, &layout));
     }
@@ -671,8 +674,6 @@ impl App {
             "root": self.layout.root.to_string_lossy(),
             "config": public_config(&self.config),
             "options": options,
-            "resolutions": options::RESOLUTIONS,
-            "frame_rates": options::FRAME_RATES,
             "launch_problem": launch_problem,
             "need_dir": need_dir,
             "exe_present": exe_present,

@@ -59,13 +59,9 @@ pub fn environment(layout: &Layout, options: &LaunchOptions) -> Result<Vec<(Stri
     let mut env = vec![
         ("PINGUU_CACHE_DIR".to_string(), text(layout.cache())),
         ("PINGUU_DATA_DIR".to_string(), text(layout.data())),
-        ("PINGUU_FRAME_RATE".to_string(), options.frame_rate.clone()),
         ("PINGUU_DLSS_PATH".to_string(), text(layout.bin().join("dlss"))),
         ("PINGUU_FSR_PATH".to_string(), text(layout.bin().join("fsr"))),
     ];
-    if options.resolution != "default" {
-        env.push(("PINGUU_RESOLUTION".into(), options.resolution.clone()));
-    }
     let owned = options::owned_ids(&options.owned)?;
     if !owned.is_empty() {
         env.push(("PINGUU_OWNED".into(), owned.join(",")));
@@ -74,6 +70,9 @@ pub fn environment(layout: &Layout, options: &LaunchOptions) -> Result<Vec<(Stri
 }
 
 pub fn plan(layout: &Layout, options: &LaunchOptions, config: &Config, kind: Kind) -> Result<StartPlan, String> {
+    for line in options::move_to_settings(layout) {
+        crate::config::log(layout, &line);
+    }
     if let Some(problem) = options::launch_problem(options) {
         return Err(problem);
     }
@@ -344,15 +343,15 @@ mod tests {
     #[test]
     fn environment_matches_launch_ps1() {
         let layout = Layout::new("C:\\P");
-        let options = LaunchOptions { resolution: "2560x1440".into(), owned: "ultimate, abcdefghijk1".into(), frame_rate: "40".into(), ..LaunchOptions::default() };
+        let options = LaunchOptions { owned: "ultimate, abcdefghijk1".into(), ..LaunchOptions::default() };
         let env = environment(&layout, &options).unwrap();
         let get = |k: &str| env.iter().find(|(n, _)| n == k).map(|(_, v)| v.as_str());
         assert_eq!(get("PINGUU_CACHE_DIR"), Some("C:\\P\\cache"));
         assert_eq!(get("PINGUU_DATA_DIR"), Some("C:\\P\\data"));
-        assert_eq!(get("PINGUU_FRAME_RATE"), Some("40"));
+        assert_eq!(get("PINGUU_FRAME_RATE"), None);
         assert_eq!(get("PINGUU_DLSS_PATH"), Some("C:\\P\\bin\\dlss"));
         assert_eq!(get("PINGUU_FSR_PATH"), Some("C:\\P\\bin\\fsr"));
-        assert_eq!(get("PINGUU_RESOLUTION"), Some("2560x1440"));
+        assert_eq!(get("PINGUU_RESOLUTION"), None);
         assert_eq!(get("PINGUU_OWNED"), Some("9PN4LLBR8RCH,ABCDEFGHIJK1"));
         let plain = environment(&layout, &LaunchOptions::default()).unwrap();
         assert!(plain.iter().all(|(n, _)| n != "PINGUU_RESOLUTION" && n != "PINGUU_OWNED"));
