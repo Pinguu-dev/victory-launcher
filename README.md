@@ -1,201 +1,139 @@
-# VIctory Launcher
+# Pinguu Launcher
 
-A small desktop launcher for **[VIctory-NVIDIA](https://github.com/trustno1-coder/VIctory-NVIDIA)**: pick your game
-folder, set up the F1 menu's settings before the game starts, preload every shader with a progress bar and an
-estimate of the time left, and start the game with one click.
+A desktop launcher for one build only: **Pinguu Rookery** (`pinguu.exe`). It installs and updates the build,
+starts the game exactly like the package's `launch.ps1`, precompiles shaders with a progress bar and an ETA, and
+edits the game's own `settings.ini` with a page generated from that file. The UI is German.
 
-> **Built for VIctory-NVIDIA, and for my own private build of it.**
-> The launcher was written specifically for [trustno1-coder/VIctory-NVIDIA](https://github.com/trustno1-coder/VIctory-NVIDIA)
-> and is tested day to day against my own private build of that fork. It also starts other VIctory forks that
-> share the same command line (`play`, `clear-shaders`) and the same settings file, but nothing is guaranteed
-> there.
->
-> **Some settings may do nothing on your build.** Every setting is a `VICTORY_*` switch that the launcher writes
-> into VIctory's settings file. Whether a switch has an effect depends entirely on the build you start: a switch
-> your build does not know is simply ignored, and switches change or disappear as the forks move on. If a setting
-> seems to have no effect, your build most likely does not read it.
+Rust, [tao](https://github.com/tauri-apps/tao) + [wry](https://github.com/tauri-apps/wry) (WebView2). The page
+(`ui/`) is embedded, so `cargo build --release` produces a single `pinguu-launcher.exe`.
 
-The launcher contains **nothing from any game** and is **not a VIctory build**. You need your own VIctory build
-and your own copy of the game.
+## Install layout
 
----
+The install root is the folder `pinguu-launcher.exe` sits in (`--root <dir>` overrides it, for tests).
 
-## Contents
+| Path | Owner | What |
+|---|---|---|
+| `bin\` | updater | `pinguu.exe`, `D3D12\`, `dlss\`, `fsr\`, `streamline\`, `shader-replace\`, `SDL3.dll`, runtime DLLs |
+| `cache\`, `data\`, `logs\` | user | shader cache, saves and `data\7952987A\settings.ini`, logs. Never deleted or overwritten by the updater |
+| `options.ini` | user | launch options (`game_dir`, `resolution`, `owned`, `frame_rate`, `stream_budget`), same format as the package; the old `.cmd` scripts keep working |
+| `game-dir.txt` | user | old fallback for `game_dir`, read like `launch.ps1` does |
+| `launcher.json` | launcher | update source, auto-update, Series S, intro, preload before play, fingerprint of the last completed preload |
+| `installed.json` | launcher | the manifest last installed, plus a size/mtime/sha256 cache so files are not rehashed at every start |
+| `update-tmp\` | launcher | downloads in progress (resumable, removed after a successful install) |
+| `publisher.json`, `publish-tmp\` | publisher | publisher state and staging |
 
-- [What it does](#what-it-does)
-- [Requirements](#requirements)
-- [Getting started](#getting-started)
-- [Settings](#settings)
-- [Preloading shaders](#preloading-shaders)
-- [Launcher options](#launcher-options)
-- [Where files are kept](#where-files-are-kept)
-- [Building from source](#building-from-source)
-- [Troubleshooting](#troubleshooting)
-- [Credits](#credits)
-- [Disclaimer](#disclaimer)
+Writing `options.ini` or `settings.ini` replaces only the value on the key line; every comment and every other byte
+stays as it was (a missing `options.ini` is created from the package template in `assets/options.ini`).
 
-## What it does
+## Starting the game
 
-- **Checks the game folder** before anything starts: the folder, your VIctory build, the game executable
-  (`game_scarlett_master.exe`) and whether you have saved F1 settings.
-- **Settings before you start.** The same settings the in-game F1 menu offers, in six groups (Display, Frame
-  Generation, Overlays, Controls, Lighting & Image, Advanced), each with a short explanation. Settings marked
-  *live* can also be changed in the game.
-- **Quick settings** on the home screen for the things you change most (console profile, DLSS, frame
-  generation, frame rate cap, ray tracing).
-- **Shader preload with an ETA**: builds every shader and pipeline ahead of time, shows the progress and the time
-  left, and starts the game when it is done. A stopped preload keeps what it built and continues from there next
-  time.
-- **One-click play**, with or without VIctory's console window, plus a Stop button.
-- **Shortcuts** to the game folder, the settings file, `bindings.ini` (mouse and keyboard) and the log of the last
-  start.
-- **GPU picker** for PCs with more than one graphics card.
-- **Clear the shader cache** when a new build needs a clean start.
+Like `package\bin\launch.ps1`: every inherited `PINGUU_*`/`LARP_*` variable is removed; `PINGUU_CACHE_DIR`,
+`PINGUU_DATA_DIR`, `PINGUU_FRAME_RATE`, `PINGUU_DLSS_PATH`, `PINGUU_FSR_PATH`, `PINGUU_RESOLUTION` (unless
+`default`) and `PINGUU_OWNED` (store ids; `ultimate` = `9PN4LLBR8RCH`, `vicecity` = `9PLVSSH8849X`) are set; the
+working directory is the root; the arguments are
+`run "<game_dir>\game_scarlett_master.exe" --execute [--console series-s] [--stream-budget N] -- [-skipToIIS]`.
+stdout goes to `logs\play.log`, stderr to `logs\play.log.err`, which is appended to `play.log` after the exit. No
+console window. Only one instance: the launcher refuses while a `pinguu.exe` from this `bin\` runs, and **Beenden**
+kills it (also one started by the `.cmd` scripts).
 
-## Requirements
+## Shader preload
 
-- Windows 10 or 11, 64-bit.
-- [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) (already installed
-  on Windows 11 and on most up-to-date Windows 10 PCs).
-- A build of [VIctory-NVIDIA](https://github.com/trustno1-coder/VIctory-NVIDIA) (or another VIctory fork, see the
-  note above), built by you from source.
-- Your own copy of the game's Xbox Series build: the folder that holds `game_scarlett_master.exe`.
-- For DLSS and DLSS frame generation: an NVIDIA RTX card and NVIDIA's Streamline files, which VIctory-NVIDIA
-  fetches with its own `Get-NVIDIA-DLSS.cmd`. The launcher does not download or ship them.
+`pinguu.exe` with `PINGUU_PRELOAD=1` makes every listed pipeline without a window and logs
+`splash: preload progress made=<n> of=<m> listed=<bool>` once a second, then `splash: preload done` and exits 0.
+The launcher shows made/of, the rate, the time left and the log (`logs\preload.log`). **Spielen** runs it first
+whenever the sha256 of `bin\pinguu.exe` differs from the fingerprint of the last completed preload; the fingerprint
+is recorded only after `preload done` and exit code 0. **Shader vorladen** runs it on demand; cancelling kills the
+process and keeps what it translated. A preload after a translator change can take 15 minutes or more: that is not
+treated as a hang, and no cache is ever deleted.
 
-## Getting started
+## Game settings
 
-1. Put your VIctory build into the game folder, next to `game_scarlett_master.exe`. The launcher looks for
-   `victory-pr.exe` by default; if your build has another name (for example `victory.exe`), change it under
-   **Settings → Launcher → Build**.
-2. Start `victory-launcher.exe`. If it sits in the game folder, the folder is picked up by itself; otherwise
-   choose it with the folder button at the top.
-3. Check the four status lines. All of them should be green.
-4. Adjust the **Quick settings**, or open **Settings** for everything else.
-5. The first time, press **Preload** so the shaders are built before you play. Later, just press **Play**.
+The page **Spieleinstellungen** is built from `data\7952987A\settings.ini` alone: one dropdown per key with the
+values from its `Values:` line (ranges like `0 to 30` are expanded), the title and description from the comment
+line above, grouped by section. Nothing about the settings is hard-coded. Until the game has written the file,
+the page says so.
 
-## Settings
+## Updates
 
-Everything you change in the launcher is written to VIctory's own settings file, `victory-settings.txt`,
-one `VICTORY_NAME=value` line per setting. That is the same file the in-game F1 menu saves to, so the launcher
-and the F1 menu always show the same values, and the game applies them at every start.
+### Manifest (schema 1)
 
-| Group | What is in it |
-|---|---|
-| **Display** | Console profile (Series X / Series S), picture size, DLSS mode and model, frame rate cap, borderless fullscreen, GPU, swap chain buffers |
-| **Frame Generation** | Off / 2× to 6×, DLSS FG, FSR 3 or FSR 4 (experimental), pause during movies, third-party unlocker mods |
-| **Overlays** | FPS line, stats panel (F3), "what limits FPS" advisor (F2) |
-| **Controls** | Controller prompts, mouse and keyboard, mouse capture, vehicle camera auto-center, English keyboard layout |
-| **Lighting & Image** | Ray tracing, light estimate, shadow lift, probe light, reflections, fog cap, water light, skipped passes |
-| **Advanced** | Submission and copy settings (thin lists, async submit, join parts, relay, card steps, indirect batches and more) |
-
-Notes:
-
-- **Not every setting exists in every build.** The list follows my private build of VIctory-NVIDIA. A setting
-  that your build does not read is saved but ignored.
-- **Advanced settings can break the picture.** Every one of them has a working default; if something looks wrong,
-  use **Reset all to defaults**.
-- Some options depend on your hardware: DLSS needs an RTX card, 3× and more frame generation needs an RTX 50 card
-  (or a mod), and ray tracing needs plenty of video memory.
-- **Mods named in the settings** (for example the MFG unlocker) are other people's work. VIctory downloads them
-  from their authors when you turn them on; the launcher itself never downloads anything.
-
-## Preloading shaders
-
-On the first start, and after every update that changes the shader translator, VIctory has to translate the
-game's shaders and build its GPU pipelines. Done while you play, this causes stutters and long hitches. Done
-with **Preload**, it all happens up front:
-
-- The launcher starts your build with `VICTORY_PRELOAD=1` and shows the progress, each step and the estimated
-  time left.
-- When the preload finishes, the game starts by itself.
-- **Run in background** hides the progress window; **Cancel** stops the preload. Whatever was built is kept.
-- The estimate is calculated from the progress so far and settles after the first minute.
-
-## Launcher options
-
-Under **Settings → Launcher**:
-
-| Option | What it does |
-|---|---|
-| **Build** | The file name of the VIctory build in the game folder (default `victory-pr.exe`). |
-| **Console window** | Shows VIctory's console window with its log while you play. When off, the output goes to `last-run.log`. |
-| **Small caches** | Smaller system-memory caches for PCs with 16-32 GB of RAM (`VICTORY_UPLOAD_POOL_MB=128`, `VICTORY_EXACT_POOL_MB=64`, `VICTORY_BUFFERS_AHEAD=512`, `VICTORY_BUFFER_POOL=0`, `VICTORY_WINDOW_KB=1024`, `VICTORY_WINDOW_TAILS=1`). |
-| **Extra arguments** | Anything else to pass to your build, for example `--res 1440 --dlss quality` or `--set VICTORY_SOMETHING=1`. |
-| **Files** | Opens the F1 settings file, its folder, and the log of the last start or preload. |
-| **Shader cache** | Deletes every translated shader and pipeline (`clear-shaders`). The next start or preload builds them again. |
-
-Started from the launcher, the game runs as:
-
-```text
-<build> play <game folder>\game_scarlett_master.exe [small caches] [extra arguments]
+```json
+{
+  "schema": 1,
+  "build": 12,
+  "commit": "10fd97c",
+  "published": "2026-12-07T04:00:52Z",
+  "notes": "What changed",
+  "files": [
+    { "path": "bin/pinguu.exe", "size": 14132224, "sha256": "…", "url": "https://…/build-12/<sha256>" },
+    { "path": "cache/pipelines/created-shaders.bin", "size": 123, "sha256": "…", "url": "<sha256>", "mode": "seed" }
+  ],
+  "launcher": { "version": "1.0.0", "size": 4823040, "sha256": "…", "url": "…" }
+}
 ```
 
-## Where files are kept
+`url` is absolute or relative to the manifest's URL. `mode` is `replace` (default, only under `bin/`) or `seed`
+(only under `cache/`): a seed file is installed only if the local file is missing or smaller, so a bigger local
+shader list is never replaced. Paths with `..`, backslashes or drive letters are refused. The format lives in
+`src/manifest.rs`.
 
-| File | Where |
-|---|---|
-| Launcher settings | `%LOCALAPPDATA%\VIctoryLauncher\config.json` |
-| Log of the last start or preload | `%LOCALAPPDATA%\VIctoryLauncher\last-run.log` |
-| Launcher's own log | `%LOCALAPPDATA%\VIctoryLauncher\launcher.log` |
-| VIctory's settings (shared with the F1 menu) | `%LOCALAPPDATA%\victory\victory-settings.txt`, or `%VICTORY_HOME%\victory-settings.txt` when `VICTORY_HOME` is set |
-| Key bindings | `bindings.ini` next to the settings file (written by the game when mouse and keyboard is turned on) |
+### Client
 
-Removing the launcher leaves VIctory and your settings untouched; delete `%LOCALAPPDATA%\VIctoryLauncher` to
-remove its own files.
+- Update source in `launcher.json`, default
+  `https://github.com/Pinguu-dev/victory-launcher/releases/latest/download/manifest.json`. A local path or folder
+  works too. An unreachable source (also a 404 while nothing is published) is shown calmly as
+  "Kein Update-Server erreichbar".
+- Checked at start and on **Erneut prüfen**. Only files whose sha256 differs are downloaded into `update-tmp\`,
+  checked for size and sha256, and then (only while the game is not running) swapped in: old file to `.old`, new
+  file in, `.old` deleted. Files that were in the previously installed manifest but not in the new one are removed;
+  nothing else in `bin\` (for example a `dxgi.dll` mod) and nothing in `cache\`, `data\`, `logs\` is touched. An
+  aborted update leaves the old install working and continues next time.
+- If `manifest.launcher.sha256` differs from the running exe (and the exe lives in the root), the launcher
+  downloads itself, renames the running exe to `pinguu-launcher.exe.old`, moves the new one in, restarts and exits;
+  a leftover `.old` is deleted at the next start.
+- **Automatisch aktualisieren** (default on) installs at start before anything else; otherwise a banner shows the
+  notes and an **Aktualisieren** button.
+- A root holding only `pinguu-launcher.exe` works: the first start downloads everything into `bin\`, asks for the
+  game folder (checked for `game_scarlett_master.exe`), then **Spielen**.
 
-## Building from source
+### Publisher (owner only)
 
-You need [Rust](https://rustup.rs) (stable, 2024 edition) and the Visual Studio Build Tools with
-*Desktop development with C++*.
+`pinguu-launcher.exe --publisher` opens **Update veröffentlichen** (state in `publisher.json`):
 
-```powershell
-git clone https://github.com/Pinguu-dev/victory-launcher
-cd victory-launcher
-cargo build --release
+1. Source `bin` folder (default `E:\PinguuPort\Launch\bin`) with an editable exclude list (`bench-*.exe`,
+   `dxgi.dll`, `menyooStuff/**`, `mfg-unlocker/**`, `RTX*MFG*`, `*.log`, `*.status.json`, `*.ini`, `launch.ps1`,
+   `configure.ps1`, `*.off`, `*.pdb`; a pattern without `/` matches the file name), the resulting file list with
+   sizes, the launcher exe to ship (default: the running one) and its version.
+2. Optional **Shader-Liste mitliefern** (off by default): ships `created-pipelines.bin`, `created-shaders.bin`,
+   `drawn-pipelines.txt`, `quad-pipelines.txt` from `<source>\..\cache\pipelines\` as `seed` files.
+   `created-shaders.bin` contains data taken from the game's own shaders.
+3. Build number (empty = previous + 1), commit (`git -C E:\PinguuPort\Source rev-parse --short HEAD`, editable),
+   notes.
+4. Target: **GitHub-Release** (repo, default `Pinguu-dev/victory-launcher`, through the authenticated `gh` CLI) or
+   **Ordner** (for an own web server and for tests).
+5. **Vorschau erstellen** hashes everything, reads the previous manifest and lists new/changed/removed files and the
+   upload size. Nothing is published before **Veröffentlichen** is clicked and confirmed.
+
+GitHub: the previous manifest comes from the latest release; only files whose sha256 is not already in it are
+uploaded, as assets named by their sha256 (unchanged files keep their previous absolute URLs). The release
+`build-<n>` is created as a draft with the notes, assets are uploaded, `manifest.json` last, then it is published
+and marked latest. Folder: `<sha256>` files and `manifest.json` (written last) go into the folder.
+
+### Trying it against a local folder
+
+```
+pinguu-launcher.exe --publisher --root D:\pub-test        (target "Ordner" = D:\site, then Vorschau, Veröffentlichen)
+python -m http.server 8000 --bind 127.0.0.1 --directory D:\site
+pinguu-launcher.exe --root D:\client-test                 (Optionen → Update-Quelle: http://127.0.0.1:8000/manifest.json)
 ```
 
-The result is a single file, `target\release\victory-launcher.exe`. The interface (`ui\`) is built into the
-executable, so nothing else has to be copied. Run the tests with `cargo test`.
+Or write `{"update_url": "http://127.0.0.1:8000/manifest.json"}` into `D:\client-test\launcher.json` before the
+first start.
 
-How it is put together:
+## Tests
 
-- `src\main.rs`: the window ([tao](https://github.com/tauri-apps/tao)), the WebView2 view
-  ([wry](https://github.com/tauri-apps/wry)) and the messages between the page and the launcher.
-- `src\game.rs`: the folder check, starting and stopping the build, reading its log, the GPU list.
-- `src\settings.rs`: reading and writing `victory-settings.txt` (only `VICTORY_*` lines are accepted).
-- `src\config.rs`: the launcher's own settings.
-- `ui\`: the interface (HTML, CSS, JavaScript); `ui\items.js` holds the list of settings and their explanations.
-
-Adding a setting for a switch your build has means adding one entry to `ui\items.js`.
-
-## Troubleshooting
-
-- **"… is not in this folder"**: the build or `game_scarlett_master.exe` is missing from the chosen folder, or
-  your build has another file name. Set it under **Settings → Launcher → Build**.
-- **"… is already running"**: close the game window first. Only one instance can run at a time.
-- **A setting has no effect**: your build probably does not read that switch (see the note at the top). Check
-  the console window or `last-run.log`: VIctory lists the switches it was started with in the first line.
-- **The game exits right away**: open the log of the last start (**Settings → Launcher → Files**) and look at its
-  last lines.
-- **Stutters after an update**: run **Preload** once. If the picture is wrong after a big update, **Clear cache**
-  and preload again.
-- **The window stays blank**: install or repair the WebView2 Runtime.
-
-## Credits
-
-- **[VIctory](https://github.com/Marvisak/VIctory)**, the open-source layer that runs the game's Xbox Series build
-  natively on Windows, and everyone who works on it.
-- **[VIctory-NVIDIA](https://github.com/trustno1-coder/VIctory-NVIDIA)** by trustno1-coder: DLSS, DLSS frame
-  generation, FSR 3, the F1 menu and its settings file that this launcher is built around.
-- Built with [wry](https://github.com/tauri-apps/wry), [tao](https://github.com/tauri-apps/tao),
-  [rfd](https://github.com/PolyMeilex/rfd) and [serde](https://serde.rs).
-
-All of the work that makes the game run belongs to the VIctory projects. This launcher only starts it.
-
-## Disclaimer
-
-This is an unofficial fan project. It is not affiliated with or endorsed by the game's publisher, Microsoft,
-NVIDIA or AMD. It contains no game files, no game code and no VIctory build, and it does not help you obtain
-any of them: use only a copy of the game you own. NVIDIA DLSS and Streamline are NVIDIA's and are subject to
-NVIDIA's licence terms.
+`cargo test` covers the `options.ini`/`settings.ini` round trips (comments kept byte for byte), manifest planning,
+the seed rule, URL resolving, preload line parsing, launch arguments and environment, glob excludes, the GitHub
+publish plan, and an end-to-end run: publish to a folder, serve it from a small `std::net` HTTP server, install into
+an empty root, change one file, publish again, and check that only that file is downloaded while unknown files and
+`cache\`/`data\`/`logs\` stay untouched.
