@@ -67,6 +67,9 @@ pub fn parse(text: &str) -> (String, Vec<Section>) {
             let mut setting = describe(&block);
             setting.key = parsed.key.to_owned();
             setting.value = parsed.value.to_owned();
+            if setting.key.eq_ignore_ascii_case("frame_rate") && !setting.values.is_empty() && !setting.values.iter().any(|v| v == "unlimited") {
+                setting.values.push("unlimited".to_owned());
+            }
             if setting.title.is_empty() {
                 setting.title = parsed.key.to_owned();
             }
