@@ -1,5 +1,6 @@
 #![windows_subsystem = "windows"]
 
+mod cli;
 mod clock;
 mod config;
 #[cfg(test)]
@@ -104,6 +105,9 @@ struct App {
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let layout = Layout::from_args(&args);
+    if let Some(command) = cli::wanted(&args) {
+        std::process::exit(cli::run(&command, &args, &layout));
+    }
     let mode = if args.iter().any(|a| a == "--publisher") { Mode::Publisher } else { Mode::Client };
     if let Ok(exe) = std::env::current_exe() {
         std::thread::spawn(move || update::remove_old_exe(&exe));

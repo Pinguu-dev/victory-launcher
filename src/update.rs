@@ -294,6 +294,7 @@ pub fn self_update(layout: &Layout, ready: &Ready, exe: &Path, cancel: &AtomicBo
         return Err(format!("{}: {e}", exe.display()));
     }
     let _ = std::fs::remove_file(&dest);
+    let _ = std::fs::remove_dir(&temp);
     Ok(())
 }
 
