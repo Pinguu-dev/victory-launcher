@@ -1,341 +1,227 @@
 <!doctype html>
-<html lang="en">
+<html lang="de">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>VIctory Launcher</title>
+<title>Pinguu Launcher</title>
 <link rel="stylesheet" href="style.css">
-<script>
-window.addEventListener("error", e => window.ipc && window.ipc.postMessage(JSON.stringify({ cmd: "log", text: `${e.message} @ ${e.filename}:${e.lineno}:${e.colno}` })));
-window.addEventListener("unhandledrejection", e => window.ipc && window.ipc.postMessage(JSON.stringify({ cmd: "log", text: `unhandled: ${e.reason}` })));
-</script>
 </head>
 <body class="booting">
 <svg width="0" height="0" class="defs" aria-hidden="true">
   <defs>
-    <linearGradient id="g-sun" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#ffd36b"/>
-      <stop offset=".55" stop-color="#ff7a4d"/>
-      <stop offset="1" stop-color="#ff3d7f"/>
+    <linearGradient id="g-ice" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8ff0ff"/>
+      <stop offset="1" stop-color="#4c7dff"/>
     </linearGradient>
-    <linearGradient id="g-ring" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#ff3d7f"/>
-      <stop offset="1" stop-color="#ffa53c"/>
-    </linearGradient>
-    <mask id="m-sun">
-      <rect width="100" height="100" fill="#fff"/>
-      <rect y="56" width="100" height="3" fill="#000"/>
-      <rect y="64" width="100" height="4" fill="#000"/>
-      <rect y="73" width="100" height="5" fill="#000"/>
-      <rect y="83" width="100" height="6" fill="#000"/>
-    </mask>
-    <symbol id="palm" viewBox="0 0 200 300">
-      <path d="M96 300C98 240 104 170 118 110L127 112C115 172 109 242 109 300Z"/>
-      <path d="M122 108C90 80 50 82 14 112C52 92 88 94 122 114Z"/>
-      <path d="M122 108C100 70 70 48 30 50C70 62 98 82 119 114Z"/>
-      <path d="M122 108C124 70 140 38 172 22C150 52 136 78 127 112Z"/>
-      <path d="M122 108C152 84 186 88 200 120C176 102 150 102 124 115Z"/>
-      <path d="M122 108C148 116 170 140 176 180C162 148 142 128 120 117Z"/>
-      <path d="M122 108C96 118 76 142 68 180C86 148 104 128 125 117Z"/>
-      <path d="M122 108C110 74 110 40 126 8C122 44 126 76 128 108Z"/>
-    </symbol>
     <symbol id="mark" viewBox="0 0 100 100">
-      <circle cx="50" cy="50" r="46" fill="url(#g-sun)" mask="url(#m-sun)"/>
-      <path d="M22 30L44 78H56L78 30H66L50 66L34 30Z" fill="#0a0910" opacity=".92"/>
-    </symbol>
-    <symbol id="sunball" viewBox="0 0 100 100">
-      <circle cx="50" cy="50" r="46" fill="url(#g-sun)" mask="url(#m-sun)"/>
+      <circle cx="50" cy="50" r="48" fill="url(#g-ice)"/>
+      <path d="M50 14c-16 0-26 13-26 32 0 22 9 40 26 40s26-18 26-40c0-19-10-32-26-32z" fill="#0b1422"/>
+      <path d="M50 34c-10 0-15 9-15 22 0 15 6 26 15 26s15-11 15-26c0-13-5-22-15-22z" fill="#f4f8ff"/>
+      <circle cx="42" cy="32" r="3.2" fill="#f4f8ff"/>
+      <circle cx="58" cy="32" r="3.2" fill="#f4f8ff"/>
+      <circle cx="42.6" cy="32.4" r="1.6" fill="#0b1422"/>
+      <circle cx="58.6" cy="32.4" r="1.6" fill="#0b1422"/>
+      <path d="M44 39l6 6 6-6z" fill="#ffab3d"/>
     </symbol>
   </defs>
 </svg>
 
-<div id="bg" aria-hidden="true">
-  <i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i>
-  <i class="grain"></i>
-</div>
+<div id="bg" aria-hidden="true"><i class="aurora a1"></i><i class="aurora a2"></i><i class="snow"></i></div>
 
 <header class="titlebar" data-drag>
   <div class="brand" data-drag>
     <svg class="brand-mark"><use href="#mark"/></svg>
-    <div class="brand-text" data-drag>
-      <b><em>VI</em>CTORY</b>
-      <small>LAUNCHER</small>
-    </div>
+    <div class="brand-text" data-drag><b>PINGUU</b><small>LAUNCHER</small></div>
   </div>
-  <div class="title-right">
-    <button class="dir-chip" id="dirChip" title="Change the game folder">
-      <svg viewBox="0 0 24 24"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4.6l2 2h8.4A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/></svg>
-      <span id="dirText">No folder chosen</span>
-    </button>
-    <nav class="links">
-      <button id="btnSettings">Settings</button>
-      <button id="btnRescan">Rescan</button>
-    </nav>
-    <div class="win">
-      <button id="btnMin" aria-label="Minimize"><svg viewBox="0 0 12 12"><path d="M2 6.5h8"/></svg></button>
-      <button id="btnClose" class="close" aria-label="Close"><svg viewBox="0 0 12 12"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg></button>
-    </div>
+  <nav class="tabs" id="tabs">
+    <button data-view="home" class="on">Start</button>
+    <button data-view="settings">Spieleinstellungen</button>
+    <button data-view="options">Optionen</button>
+  </nav>
+  <div class="win">
+    <button id="btnMin" aria-label="Minimieren"><svg viewBox="0 0 12 12"><path d="M2 6.5h8"/></svg></button>
+    <button id="btnClose" class="close" aria-label="Schließen"><svg viewBox="0 0 12 12"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg></button>
   </div>
 </header>
 
 <section id="splash">
-  <div class="splash-scene">
-    <div class="splash-sun"><svg viewBox="0 0 100 100"><use href="#sunball"/></svg></div>
-    <svg class="splash-palm p1"><use href="#palm"/></svg>
-    <svg class="splash-palm p2"><use href="#palm"/></svg>
-  </div>
-  <div class="splash-logo">
-    <svg class="splash-mark"><use href="#mark"/></svg>
-    <h1><em>VI</em>CTORY</h1>
-    <p>Native. Unleashed. Ready.</p>
-  </div>
-  <div class="splash-progress">
-    <div class="sp-row"><span id="spStep">Starting up</span><span id="spPct">0%</span></div>
-    <div class="bar"><i id="spBar"></i></div>
-  </div>
+  <svg class="splash-mark"><use href="#mark"/></svg>
+  <h1>Pinguu Rookery</h1>
+  <p id="splashText">Wird gestartet…</p>
 </section>
 
-<main id="main">
-  <aside class="col-left">
-    <div class="panel build-card reveal" style="--d:0">
-      <div class="build-top">
-        <div class="build-badge"><svg><use href="#mark"/></svg></div>
-        <div class="build-id">
-          <span class="eyebrow">Your build</span>
-          <b id="buildName">victory-pr</b>
-          <small id="buildMeta">–</small>
+<main id="views">
+  <section class="view on" id="view-home">
+    <div class="home-grid">
+      <aside class="col">
+        <div class="card build-card">
+          <div class="build-top">
+            <svg class="build-badge"><use href="#mark"/></svg>
+            <div>
+              <span class="eyebrow">Dein Build</span>
+              <b id="buildName">Pinguu Rookery</b>
+              <small id="buildMeta">–</small>
+            </div>
+          </div>
+          <ul class="checks" id="checks"></ul>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>Schnellwahl</h2><span class="saved" id="quickSaved">Gespeichert</span></div>
+          <div id="quick"></div>
+        </div>
+      </aside>
+      <div class="col wide">
+        <div class="card update-card" id="updateCard" data-status="idle">
+          <div class="update-row">
+            <div class="update-icon"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 20h14"/></svg></div>
+            <div class="update-text">
+              <b id="updTitle">Updates</b>
+              <span id="updSub">Wird geprüft…</span>
+            </div>
+            <div class="update-actions">
+              <button class="ghost small" id="btnCheck">Erneut prüfen</button>
+              <button class="primary small" id="btnUpdate" hidden>Aktualisieren</button>
+              <button class="ghost small danger" id="btnUpdateCancel" hidden>Abbrechen</button>
+            </div>
+          </div>
+          <div class="update-progress" id="updProgress" hidden>
+            <div class="bar"><i id="updBar"></i></div>
+            <div class="row-small"><span id="updFile"></span><span id="updEta"></span></div>
+          </div>
+          <pre class="notes selectable" id="updNotes" hidden></pre>
+        </div>
+        <div class="card hero">
+          <div class="hero-scene" aria-hidden="true">
+            <i class="berg b1"></i><i class="berg b2"></i><i class="berg b3"></i>
+            <svg class="hero-mark"><use href="#mark"/></svg>
+          </div>
+          <div class="hero-text">
+            <span class="eyebrow">GTA VI · Xbox-Series-Dateien</span>
+            <h3>Pinguu Rookery</h3>
+            <p id="heroNotes">Startet das Spiel mit deinem eigenen Build. Einstellungen aus dem Menü im Spiel (F10) findest du auch unter „Spieleinstellungen“.</p>
+          </div>
+        </div>
+        <div class="card log-card">
+          <div class="card-head"><h2>Protokoll</h2><button class="link" id="btnOpenLog">play.log öffnen</button></div>
+          <pre class="log selectable" id="log"></pre>
         </div>
       </div>
-      <div class="gpu-line"><svg viewBox="0 0 24 24"><path d="M3 7h18v10H3zM7 17v3M17 17v3M7 11h4v2H7zM15 12h.01"/></svg><span id="gpuName">Detecting graphics card…</span></div>
-      <ul class="checks" id="checkList"></ul>
-    </div>
-    <div class="panel quick reveal" style="--d:1">
-      <div class="panel-head"><h2>Quick settings</h2><span class="saved-dot" id="quickSaved">Saved</span></div>
-      <div id="quickList"></div>
-      <button class="ghost wide" id="btnAll">
-        <svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
-        All F1 settings
-      </button>
-    </div>
-  </aside>
-
-  <section class="stage">
-    <div class="stage-head reveal" style="--d:1">
-      <h2>Highlights</h2>
-      <div class="dots" id="dots"></div>
-      <div class="arrows">
-        <button id="prev" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M14.5 6l-6 6 6 6"/></svg></button>
-        <button id="next" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6"/></svg></button>
-      </div>
-    </div>
-
-    <div class="carousel reveal" style="--d:2" id="carousel">
-      <div class="track">
-        <article class="slide s-sunset">
-          <div class="scene">
-            <div class="sky"></div>
-            <div class="sun"><svg viewBox="0 0 100 100"><use href="#sunball"/></svg></div>
-            <div class="sea"><i></i><i></i><i></i><i></i><i></i><i></i></div>
-            <svg class="palm pl"><use href="#palm"/></svg>
-            <svg class="palm pr"><use href="#palm"/></svg>
-            <svg class="palm pr2"><use href="#palm"/></svg>
-          </div>
-          <div class="caption">
-            <span class="tag">In game · F1</span>
-            <h3>One set of settings</h3>
-            <p>Everything here is the F1 menu. Change it in the launcher or in the game: both save to the same file.</p>
-          </div>
-          <kbd class="key">F1</kbd>
-        </article>
-
-        <article class="slide s-neon">
-          <div class="scene">
-            <div class="sky"></div>
-            <div class="moon"></div>
-            <svg class="skyline far" viewBox="0 0 1000 300" preserveAspectRatio="none" data-seed="7"></svg>
-            <svg class="skyline near" viewBox="0 0 1000 300" preserveAspectRatio="none" data-seed="19"></svg>
-            <div class="neon n1"></div>
-            <div class="neon n2"></div>
-            <div class="street"></div>
-          </div>
-          <div class="caption">
-            <span class="tag">In game · F3</span>
-            <h3>Frame times at a glance</h3>
-            <p>The F3 panel shows FPS, frame times and memory right over the picture, so you see at once what holds it back.</p>
-          </div>
-          <kbd class="key">F3</kbd>
-        </article>
-
-        <article class="slide s-drive">
-          <div class="scene">
-            <div class="sky"></div>
-            <div class="sun small"><svg viewBox="0 0 100 100"><use href="#sunball"/></svg></div>
-            <svg class="hills" viewBox="0 0 1000 200" preserveAspectRatio="none"><path d="M0 200V120C80 90 160 70 260 96S420 60 520 80 700 40 800 70 940 60 1000 80V200Z"/></svg>
-            <div class="ground"></div>
-            <div class="road"><i class="lines"></i></div>
-            <svg class="palm r1"><use href="#palm"/></svg>
-            <svg class="palm r2"><use href="#palm"/></svg>
-            <svg class="palm r3"><use href="#palm"/></svg>
-            <svg class="palm r4"><use href="#palm"/></svg>
-          </div>
-          <div class="caption">
-            <span class="tag">Smooth from the start</span>
-            <h3>Preload your shaders</h3>
-            <p>Build every shader and pipeline ahead of time and play without hitches. Progress and time left are shown live.</p>
-          </div>
-          <kbd class="key">FX</kbd>
-        </article>
-      </div>
-    </div>
-
-    <div class="preset reveal" style="--d:3">
-      <div class="chips" id="chips"></div>
-      <button class="ghost" id="btnTune">
-        <svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
-        Customize
-      </button>
     </div>
   </section>
 
-  <footer class="dock reveal" style="--d:4">
-    <div class="status" id="status" data-state="idle">
-      <div class="st-row">
-        <div class="st-title"><i class="live"></i><span id="stTitle">Ready to play</span></div>
-        <span class="st-meta" id="stMeta"></span>
-      </div>
-      <div class="bar dock-bar"><i id="dockBar"></i></div>
-      <div class="st-row small">
-        <span id="stSub">Press Play to start.</span>
-        <span id="stRight"></span>
+  <section class="view" id="view-settings">
+    <div class="settings-layout">
+      <aside class="set-side">
+        <label class="search">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input id="search" placeholder="Einstellung suchen" spellcheck="false">
+        </label>
+        <nav id="sections"></nav>
+        <div class="set-file">
+          <small id="setPath" class="selectable">–</small>
+          <button class="ghost small" id="btnOpenSettings">Datei öffnen</button>
+        </div>
+      </aside>
+      <div class="set-main">
+        <div class="set-banner" id="setBanner" hidden></div>
+        <div class="set-list" id="setList"></div>
       </div>
     </div>
-    <button class="ghost tall" id="btnPreload" title="Build every shader, then start the game">
-      <svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>
-      <span>Preload<br><small>shaders</small></span>
-    </button>
-    <button class="icon-btn" id="btnFolder" title="Open the game folder">
-      <svg viewBox="0 0 24 24"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4.6l2 2h8.4A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/></svg>
-    </button>
-    <button class="play" id="btnPlay">
-      <span class="play-fill"></span>
-      <span class="play-shine"></span>
-      <span class="play-label" id="playLabel"><b>PLAY</b></span>
-      <svg class="play-arrow" viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
-    </button>
-  </footer>
+  </section>
+
+  <section class="view" id="view-options">
+    <div class="options-grid">
+      <div class="card">
+        <div class="card-head"><h2>Startoptionen</h2><span class="saved" id="optSaved">Gespeichert</span></div>
+        <p class="hint">Steht in <code>options.ini</code> im Installationsordner; die alten .cmd-Skripte lesen dieselbe Datei.</p>
+        <div id="launchOptions"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Launcher</h2><span class="saved" id="cfgSaved">Gespeichert</span></div>
+        <div id="launcherOptions"></div>
+        <div class="about">
+          <span id="aboutVersion">Pinguu Launcher</span>
+          <span id="aboutRoot" class="selectable"></span>
+        </div>
+      </div>
+    </div>
+  </section>
 </main>
 
+<footer class="dock" id="dock">
+  <div class="status" id="status" data-state="idle">
+    <div class="st-row">
+      <div class="st-title"><i class="live"></i><span id="stTitle">Bereit</span></div>
+      <span class="st-meta" id="stMeta"></span>
+    </div>
+    <div class="bar dock-bar"><i id="dockBar"></i></div>
+    <div class="st-row small"><span id="stSub"></span><span id="stRight"></span></div>
+  </div>
+  <button class="ghost tall" id="btnPreload" title="Alle Shader und Pipelines jetzt vorbereiten">
+    <svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>
+    <span>Shader<br><small>vorladen</small></span>
+  </button>
+  <button class="icon-btn" id="btnFolder" title="Installationsordner öffnen">
+    <svg viewBox="0 0 24 24"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4.6l2 2h8.4A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/></svg>
+  </button>
+  <button class="play" id="btnPlay"><span class="play-label" id="playLabel">SPIELEN</span></button>
+</footer>
+
+<section id="preload" aria-hidden="true">
+  <div class="pl-card">
+    <span class="eyebrow">Shader vorladen</span>
+    <h2 id="plTitle">Wird gestartet…</h2>
+    <p id="plSub">pinguu.exe liest die Liste der Pipelines.</p>
+    <div class="pl-big"><b id="plPct">0</b><span>%</span></div>
+    <div class="bar pl-bar"><i id="plBar"></i></div>
+    <div class="stats">
+      <div><small>Fertig</small><b id="plCount">–</b></div>
+      <div><small>Tempo</small><b id="plRate">–</b></div>
+      <div><small>Restzeit</small><b id="plEta">–</b></div>
+      <div><small>Verstrichen</small><b id="plElapsed">0:00</b></div>
+    </div>
+    <pre class="log pl-log selectable" id="plLog"></pre>
+    <p class="pl-note">Nach einer Änderung am Übersetzer kann das 15 Minuten und länger dauern – das ist normal. Abbrechen behält alles, was schon fertig ist.</p>
+    <div class="pl-actions">
+      <button class="link" id="plHide">Im Hintergrund weiter</button>
+      <button class="ghost danger" id="plCancel">Abbrechen</button>
+    </div>
+  </div>
+</section>
+
 <div id="scrim"></div>
-
-<section id="settings" aria-hidden="true">
-  <aside class="set-side">
-    <div class="set-title">
-      <span class="eyebrow">F1 menu</span>
-      <h2>Settings</h2>
-    </div>
-    <label class="search">
-      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-      <input id="search" placeholder="Search settings" spellcheck="false">
-    </label>
-    <nav id="cats"></nav>
-  </aside>
-  <div class="set-main">
-    <header class="set-head">
-      <div>
-        <h3 id="catTitle">Display</h3>
-        <p id="catSub"></p>
-      </div>
-      <button class="icon-btn small" id="setClose" aria-label="Close"><svg viewBox="0 0 12 12"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg></button>
-    </header>
-    <div class="set-list" id="setList"></div>
-    <footer class="set-foot">
-      <span class="file" id="setFile">–</span>
-      <span class="saved-dot" id="setSaved">Saved</span>
-      <button class="link" id="btnReset">Reset all to defaults</button>
-      <button class="primary" id="setDone">Done</button>
-    </footer>
-  </div>
-</section>
-
-<section id="compile" aria-hidden="true">
-  <div class="cp-scene">
-    <div class="cp-sun"><svg viewBox="0 0 100 100"><use href="#sunball"/></svg></div>
-    <div class="cp-grid"></div>
-    <div class="cp-stream" id="stream"></div>
-  </div>
-  <div class="cp-card">
-    <div class="cp-head">
-      <span class="eyebrow">Shader preload</span>
-      <h2 id="cpTitle">Getting ready</h2>
-      <p id="cpSub">Starting the build, reading the game files…</p>
-    </div>
-    <div class="cp-body">
-      <div class="ring">
-        <svg viewBox="0 0 200 200">
-          <circle class="ring-bg" cx="100" cy="100" r="86"/>
-          <circle class="ring-fg" id="ringFg" cx="100" cy="100" r="86"/>
-        </svg>
-        <div class="ring-text">
-          <b id="cpPct">0</b><span>%</span>
-          <small id="cpPhaseShort">Step 1 of 3</small>
-        </div>
-      </div>
-      <div class="cp-side">
-        <ol class="phases" id="phases">
-          <li data-phase="0"><i></i><div><b>Translate shaders</b><small id="ph0">Waiting</small></div></li>
-          <li data-phase="1"><i></i><div><b>Build pipelines</b><small id="ph1">Waiting</small></div></li>
-          <li data-phase="2"><i></i><div><b>Pipeline library</b><small id="ph2">Waiting</small></div></li>
-        </ol>
-        <div class="stats">
-          <div><small>Time left</small><b id="cpEta">–</b></div>
-          <div><small>Elapsed</small><b id="cpElapsed">0:00</b></div>
-          <div><small>Speed</small><b id="cpRate">–</b></div>
-          <div><small>Done</small><b id="cpCount">–</b></div>
-        </div>
-        <div class="bar cp-bar"><i id="cpBar"></i></div>
-      </div>
-    </div>
-    <pre class="cp-log" id="cpLog"></pre>
-    <div class="cp-actions">
-      <span class="cp-note">Everything finished is kept. If you stop now, the next preload continues from here.</span>
-      <button class="link" id="cpHide">Run in background</button>
-      <button class="ghost danger" id="cpCancel">Cancel</button>
-    </div>
-  </div>
-</section>
 
 <div id="modal" class="dialog" aria-hidden="true">
   <div class="modal-card">
     <svg class="modal-mark"><use href="#mark"/></svg>
-    <h3>Choose the game folder</h3>
-    <p>The folder that holds <code>game_scarlett_master.exe</code> and your <code id="modalBuild">victory-pr.exe</code>.</p>
+    <h3>Spielordner wählen</h3>
+    <p>Der Ordner, in dem <code>game_scarlett_master.exe</code> liegt.</p>
     <div class="path-row">
-      <input class="input" id="pathInput" spellcheck="false" placeholder="E:\Games\...">
-      <button class="ghost" id="btnBrowse">Browse</button>
+      <input class="input" id="pathInput" spellcheck="false" placeholder="E:\Spiele\...">
+      <button class="ghost" id="btnBrowse">Durchsuchen</button>
     </div>
     <p class="error" id="pathError"></p>
     <div class="modal-actions">
-      <button class="link" id="modalCancel">Cancel</button>
-      <button class="primary" id="modalOk">Use folder</button>
+      <button class="link" id="modalCancel">Abbrechen</button>
+      <button class="primary" id="modalOk">Übernehmen</button>
     </div>
   </div>
 </div>
 
 <div id="confirm" class="dialog" aria-hidden="true">
   <div class="modal-card small">
-    <h3 id="cfTitle">Are you sure?</h3>
+    <h3 id="cfTitle">Sicher?</h3>
     <p id="cfText"></p>
     <div class="modal-actions">
-      <button class="link" id="cfNo">Cancel</button>
-      <button class="primary" id="cfYes">Continue</button>
+      <button class="link" id="cfNo">Abbrechen</button>
+      <button class="primary" id="cfYes">Weiter</button>
     </div>
   </div>
 </div>
 
-<div id="wipe" aria-hidden="true"></div>
 <div id="toasts"></div>
 
-<script src="items.js"></script>
+<script src="common.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

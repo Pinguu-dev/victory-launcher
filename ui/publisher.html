@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Update veröffentlichen</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="ready">
+<svg width="0" height="0" class="defs" aria-hidden="true">
+  <defs>
+    <linearGradient id="g-ice" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8ff0ff"/>
+      <stop offset="1" stop-color="#4c7dff"/>
+    </linearGradient>
+    <symbol id="mark" viewBox="0 0 100 100">
+      <circle cx="50" cy="50" r="48" fill="url(#g-ice)"/>
+      <path d="M50 14c-16 0-26 13-26 32 0 22 9 40 26 40s26-18 26-40c0-19-10-32-26-32z" fill="#0b1422"/>
+      <path d="M50 34c-10 0-15 9-15 22 0 15 6 26 15 26s15-11 15-26c0-13-5-22-15-22z" fill="#f4f8ff"/>
+      <circle cx="42" cy="32" r="3.2" fill="#f4f8ff"/>
+      <circle cx="58" cy="32" r="3.2" fill="#f4f8ff"/>
+      <circle cx="42.6" cy="32.4" r="1.6" fill="#0b1422"/>
+      <circle cx="58.6" cy="32.4" r="1.6" fill="#0b1422"/>
+      <path d="M44 39l6 6 6-6z" fill="#ffab3d"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div id="bg" aria-hidden="true"><i class="aurora a1"></i><i class="aurora a2"></i></div>
+
+<header class="titlebar" data-drag>
+  <div class="brand" data-drag>
+    <svg class="brand-mark"><use href="#mark"/></svg>
+    <div class="brand-text" data-drag><b>PINGUU</b><small>LAUNCHER</small></div>
+  </div>
+  <span class="title-note" data-drag>Update veröffentlichen</span>
+  <div class="win">
+    <button id="btnMin" aria-label="Minimieren"><svg viewBox="0 0 12 12"><path d="M2 6.5h8"/></svg></button>
+    <button id="btnClose" class="close" aria-label="Schließen"><svg viewBox="0 0 12 12"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg></button>
+  </div>
+</header>
+
+<main class="pub-views">
+  <section class="card">
+    <div class="card-head"><h2>Build</h2><span class="saved" id="pubSaved">Gespeichert</span></div>
+    <label class="field">
+      <span>Quellordner (bin)</span>
+      <div class="line"><input class="input" id="fSource" spellcheck="false"><button class="ghost small" id="pickSource">Wählen</button></div>
+    </label>
+    <label class="field">
+      <span>Ausschlüsse (ein Muster pro Zeile; * und ** wie üblich, ohne / gilt es für den Dateinamen)</span>
+      <textarea id="fExcludes" rows="7" spellcheck="false"></textarea>
+      <div class="line"><button class="link" id="resetExcludes">Standardliste wiederherstellen</button></div>
+    </label>
+    <label class="field">
+      <span>Mitgelieferter Launcher</span>
+      <div class="line"><input class="input" id="fLauncher" spellcheck="false"><button class="ghost small" id="pickLauncher">Wählen</button></div>
+    </label>
+    <label class="field">
+      <span>Launcher-Version im Manifest</span>
+      <input class="input" id="fLauncherVersion" spellcheck="false">
+    </label>
+    <div class="check-line">
+      <span id="fShaderToggle"></span>
+      <div>
+        <b>Shader-Liste mitliefern</b>
+        <small>Liefert cache\pipelines\ (created-pipelines.bin, created-shaders.bin, drawn-pipelines.txt, quad-pipelines.txt) aus dem Ordner neben bin mit. created-shaders.bin enthält Daten aus den Shadern des Spiels selbst. Der Launcher installiert diese Dateien nur, wenn die eigene Datei fehlt oder kleiner ist.</small>
+      </div>
+    </div>
+    <div class="field">
+      <span>Build-Nummer (leer = automatisch: vorheriger Build + 1)</span>
+      <input class="input" id="fBuild" spellcheck="false" placeholder="automatisch">
+    </div>
+    <label class="field">
+      <span>Commit</span>
+      <div class="line"><input class="input" id="fCommit" spellcheck="false"><button class="ghost small" id="readCommit">Neu lesen</button></div>
+    </label>
+    <label class="field">
+      <span>Repository für den Commit</span>
+      <input class="input" id="fRepoDir" spellcheck="false">
+    </label>
+    <label class="field">
+      <span>Notizen</span>
+      <textarea class="notes-input" id="fNotes" rows="4"></textarea>
+    </label>
+    <div class="field">
+      <span>Ziel</span>
+      <div id="fTarget"></div>
+    </div>
+    <label class="field" id="rowRepo">
+      <span>GitHub-Repository (über die angemeldete gh-CLI)</span>
+      <input class="input" id="fRepo" spellcheck="false">
+    </label>
+    <label class="field" id="rowFolder">
+      <span>Zielordner (für einen eigenen Webserver oder zum Testen)</span>
+      <div class="line"><input class="input" id="fFolder" spellcheck="false"><button class="ghost small" id="pickFolder">Wählen</button></div>
+    </label>
+  </section>
+
+  <div class="pub-right">
+    <section class="card">
+      <div class="card-head"><h2>Dateien</h2><span class="st-meta" id="fileTotals"></span></div>
+      <div class="file-list selectable" id="fileList"></div>
+    </section>
+    <section class="card">
+      <div class="card-head"><h2>Vorschau</h2><button class="ghost small" id="btnPrepare">Vorschau erstellen</button></div>
+      <div id="prepareProgress" hidden>
+        <div class="bar"><i id="hashBar"></i></div>
+        <div class="row-small"><span id="hashFile"></span><span id="hashCount"></span></div>
+      </div>
+      <div id="preview" hidden>
+        <div class="summary">
+          <div><small>Build</small><b id="pvBuild"></b></div>
+          <div><small>Dateien</small><b id="pvFiles"></b></div>
+          <div><small>Hochladen</small><b id="pvUpload"></b></div>
+          <div><small>Launcher</small><b id="pvLauncher"></b></div>
+        </div>
+        <p class="hint" id="pvTarget"></p>
+        <div class="diff selectable" id="pvDiff"></div>
+        <details>
+          <summary class="hint">manifest.json</summary>
+          <pre class="log selectable" id="pvManifest"></pre>
+        </details>
+      </div>
+      <p class="hint" id="pvEmpty">Noch keine Vorschau. Erst nach einer Vorschau lässt sich veröffentlichen.</p>
+      <div class="pub-actions">
+        <span class="note" id="pvNote"></span>
+        <button class="primary" id="btnPublish" disabled>Veröffentlichen</button>
+      </div>
+    </section>
+    <section class="card">
+      <div class="card-head"><h2>Protokoll</h2></div>
+      <pre class="log pub-log selectable" id="pubLog"></pre>
+    </section>
+  </div>
+</main>
+
+<div id="scrim"></div>
+<div id="confirm" class="dialog" aria-hidden="true">
+  <div class="modal-card small">
+    <h3 id="cfTitle">Sicher?</h3>
+    <p id="cfText"></p>
+    <div class="modal-actions">
+      <button class="link" id="cfNo">Abbrechen</button>
+      <button class="primary" id="cfYes">Weiter</button>
+    </div>
+  </div>
+</div>
+<div id="toasts"></div>
+
+<script src="common.js"></script>
+<script src="publisher.js"></script>
+</body>
+</html>
