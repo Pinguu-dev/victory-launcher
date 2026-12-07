@@ -9,7 +9,17 @@ Rust, [tao](https://github.com/tauri-apps/tao) + [wry](https://github.com/tauri-
 
 ## Install layout
 
-The install root is the folder `pinguu-launcher.exe` sits in (`--root <dir>` overrides it, for tests).
+The install root is `%LOCALAPPDATA%\Pinguu`; `pinguu-launcher.exe` can sit anywhere. Two exceptions: a folder that
+holds `publisher.json` (the publisher's own folder) is its own root, and `--root <dir>` overrides both, for tests.
+
+An install from before this (an `installed.json` next to the launcher) is moved to `%LOCALAPPDATA%\Pinguu` at the
+next start: `bin\`, `cache\`, `data\`, `logs\`, `options.ini`, `game-dir.txt`, `launcher.json`, `installed.json`, in
+that order, by renaming or, across drives, by copying and then deleting. It is skipped while that install's
+`pinguu.exe` runs; if it fails, the launcher uses the old folder for that start and writes why to
+`logs\launcher.log`.
+
+The launcher replaces itself on an update unless it is a cargo build (`target\release`, `target\debug`) or sits in
+the publisher's folder, whose launcher is the one being published.
 
 | Path | Owner | What |
 |---|---|---|

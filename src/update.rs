@@ -103,7 +103,7 @@ pub fn check(layout: &Layout, source: &str, own_exe: Option<&Path>) -> Checked {
     let _ = installed.save(layout);
     let own_sha = own_exe.and_then(|exe| installed.hashes.sha256(&exe.to_string_lossy().to_ascii_lowercase(), exe));
     let launcher = next.launcher.clone().filter(|entry| own_sha.as_deref() != Some(entry.sha256.as_str()));
-    let launcher_allowed = own_exe.is_some_and(|exe| layout.holds_exe(exe));
+    let launcher_allowed = own_exe.is_some_and(crate::layout::may_replace_exe);
     Checked::Ready(Box::new(Ready {
         installed_build: installed.manifest.as_ref().map(|m| m.build),
         fresh: !layout.pinguu_exe().is_file(),
