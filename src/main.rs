@@ -26,8 +26,8 @@ use serde_json::{Value, json};
 use tao::dpi::LogicalSize;
 use tao::event::{Event, WindowEvent};
 use tao::event_loop::{ControlFlow, EventLoopBuilder, EventLoopProxy};
-use tao::platform::windows::{WindowBuilderExtWindows, WindowExtWindows};
-use tao::window::{Window, WindowBuilder};
+use tao::platform::windows::{IconExtWindows, WindowBuilderExtWindows, WindowExtWindows};
+use tao::window::{Icon, Window, WindowBuilder};
 use wry::http::{Request, Response, header::CONTENT_TYPE};
 use wry::{WebContext, WebView, WebViewBuilder};
 
@@ -121,6 +121,7 @@ fn main() {
     };
     let window = WindowBuilder::new()
         .with_title(title)
+        .with_window_icon(Icon::from_resource(1, None).ok())
         .with_inner_size(LogicalSize::new(1280.0, 780.0))
         .with_resizable(false)
         .with_decorations(false)
