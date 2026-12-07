@@ -25,7 +25,7 @@ the publisher's folder, whose launcher is the one being published.
 |---|---|---|
 | `bin\` | updater | `pinguu.exe`, `D3D12\`, `dlss\`, `fsr\`, `streamline\`, `shader-replace\`, `SDL3.dll`, runtime DLLs |
 | `cache\`, `data\`, `logs\` | user | shader cache, saves and `data\7952987A\settings.ini`, logs. Never deleted or overwritten by the updater |
-| `options.ini` | user | launch options (`game_dir`, `resolution`, `owned`, `frame_rate`, `stream_budget`), same format as the package; the old `.cmd` scripts keep working |
+| `options.ini` | user | launch options (`game_dir`, `owned`, `stream_budget`), same format as the package; the old `.cmd` scripts keep working. Resolution and frame-rate cap live only in `settings.ini`: an old `resolution`/`frame_rate` line moves there at the next start where that setting is still `default`, else it is dropped |
 | `game-dir.txt` | user | old fallback for `game_dir`, read like `launch.ps1` does |
 | `launcher.json` | launcher | update source, auto-update, Series S, intro, preload before play, fingerprint of the last completed preload |
 | `installed.json` | launcher | the manifest last installed, plus a size/mtime/sha256 cache so files are not rehashed at every start |
@@ -38,8 +38,7 @@ stays as it was (a missing `options.ini` is created from the package template in
 ## Starting the game
 
 Like `package\bin\launch.ps1`: every inherited `PINGUU_*`/`LARP_*` variable is removed; `PINGUU_CACHE_DIR`,
-`PINGUU_DATA_DIR`, `PINGUU_FRAME_RATE`, `PINGUU_DLSS_PATH`, `PINGUU_FSR_PATH`, `PINGUU_RESOLUTION` (unless
-`default`) and `PINGUU_OWNED` (store ids; `ultimate` = `9PN4LLBR8RCH`, `vicecity` = `9PLVSSH8849X`) are set; the
+`PINGUU_DATA_DIR`, `PINGUU_DLSS_PATH`, `PINGUU_FSR_PATH` and `PINGUU_OWNED` (store ids; `ultimate` = `9PN4LLBR8RCH`, `vicecity` = `9PLVSSH8849X`) are set; the
 working directory is the root; the arguments are
 `run "<game_dir>\game_scarlett_master.exe" --execute [--console series-s] [--stream-budget N] -- [-skipToIIS]`.
 stdout goes to `logs\play.log`, stderr to `logs\play.log.err`, which is appended to `play.log` after the exit. No
