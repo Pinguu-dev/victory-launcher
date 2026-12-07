@@ -61,14 +61,18 @@ fn unhex(text: &str) -> Option<Vec<u8>> {
     (0..text.len()).step_by(2).map(|i| u8::from_str_radix(text.get(i..i + 2)?, 16).ok()).collect()
 }
 
-fn built_in_token() -> Option<String> {
-    let masked = unhex(option_env!("PINGUU_UPDATE_TOKEN_X")?)?;
-    let key = unhex(option_env!("PINGUU_UPDATE_TOKEN_K")?)?;
+pub fn unmask(masked: &str) -> Option<String> {
+    let masked = unhex(masked)?;
+    let key = unhex(env!("PINGUU_MASK_K"))?;
     if key.is_empty() {
         return None;
     }
     let bytes: Vec<u8> = masked.iter().zip(key.iter().cycle()).map(|(a, b)| a ^ b).collect();
     String::from_utf8(bytes).ok()
+}
+
+fn built_in_token() -> Option<String> {
+    unmask(option_env!("PINGUU_UPDATE_TOKEN_X")?)
 }
 
 fn token() -> Option<String> {

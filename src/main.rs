@@ -179,23 +179,6 @@ fn main() {
     });
 }
 
-fn hide_urls(text: &str) -> String {
-    text.split(' ')
-        .map(|word| {
-            let at = word.find("https://").or_else(|| word.find("http://"));
-            match at {
-                Some(at) => {
-                    let url = &word[at..];
-                    let tail = &url[url.trim_end_matches([':', ')', ',', ';']).len()..];
-                    format!("{}the update server{tail}", &word[..at])
-                }
-                None => word.to_owned(),
-            }
-        })
-        .collect::<Vec<_>>()
-        .join(" ")
-}
-
 fn public_config(config: &Config) -> Value {
     let mut value = serde_json::to_value(config).unwrap_or(Value::Null);
     if let Some(map) = value.as_object_mut() {
@@ -532,12 +515,12 @@ impl App {
             Checked::Unreachable(reason) => {
                 config::log(&self.layout, &format!("update check: {reason}"));
                 self.update.status = "unreachable";
-                self.update.detail = hide_urls(&reason);
+                self.update.detail = config::hide_urls(&reason);
             }
             Checked::Invalid(reason) => {
                 config::log(&self.layout, &format!("update check: {reason}"));
                 self.update.status = "invalid";
-                self.update.detail = hide_urls(&reason);
+                self.update.detail = config::hide_urls(&reason);
             }
             Checked::Ready(ready) => {
                 let wanted = ready.has_files() || ready.self_update().is_some();
@@ -614,7 +597,7 @@ impl App {
             Err(reason) => {
                 config::log(&self.layout, &format!("update: {reason}"));
                 self.update.status = "error";
-                self.update.detail = hide_urls(&reason);
+                self.update.detail = config::hide_urls(&reason);
                 self.send_update();
                 self.send_state();
             }
@@ -637,7 +620,7 @@ impl App {
             Err(reason) => {
                 config::log(&self.layout, &format!("launcher update: {reason}"));
                 self.update.status = "error";
-                self.update.detail = hide_urls(&reason);
+                self.update.detail = config::hide_urls(&reason);
                 self.send_update();
             }
         }
@@ -858,18 +841,5 @@ impl App {
 
     fn emit(&self, value: Value) {
         let _ = self.webview.evaluate_script(&format!("window.__pinguu&&window.__pinguu({value})"));
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn hides_urls() {
-        assert_eq!(
-            super::hide_urls("https://github.com/o/r/releases/latest/download/manifest.json: HTTP 404"),
-            "the update server: HTTP 404"
-        );
-        assert_eq!(super::hide_urls("no update source set"), "no update source set");
-        assert_eq!(super::hide_urls("(https://api.github.com/x) failed"), "(the update server) failed");
     }
 }

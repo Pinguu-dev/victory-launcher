@@ -65,10 +65,16 @@ impl Default for PublisherSettings {
             notes: String::new(),
             build: None,
             target: Target::Github,
-            repo: "Pinguu-dev/pinguu-updates".into(),
+            repo: default_repo(),
             folder: String::new(),
         }
     }
+}
+
+fn default_repo() -> String {
+    let url = crate::config::default_update_url();
+    let rest = url.strip_prefix("https://github.com/").unwrap_or_default();
+    rest.split('/').take(2).collect::<Vec<_>>().join("/")
 }
 
 impl PublisherSettings {
