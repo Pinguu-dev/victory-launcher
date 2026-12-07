@@ -92,8 +92,13 @@ pub fn check(layout: &Layout, source: &str, own_exe: Option<&Path>) -> Checked {
     let mut installed = Installed::load(layout);
     repair_leftovers(layout, [Some(&next), installed.manifest.as_ref()]);
     let local = local_files(layout, &next, installed.manifest.as_ref(), &mut installed.hashes);
-    let _ = installed.save(layout);
     let plan = manifest::plan(&next, installed.manifest.as_ref(), &local);
+    if plan.is_empty() && installed.manifest.as_ref().map(|m| (m.build, &m.published)) != Some((next.build, &next.published)) {
+        installed.manifest = Some(next.clone());
+        installed.source = url.clone();
+        installed.installed_at = crate::clock::rfc3339_now();
+    }
+    let _ = installed.save(layout);
     let own_sha = own_exe.and_then(|exe| installed.hashes.sha256(&exe.to_string_lossy().to_ascii_lowercase(), exe));
     let launcher = next.launcher.clone().filter(|entry| own_sha.as_deref() != Some(entry.sha256.as_str()));
     let launcher_allowed = own_exe.is_some_and(|exe| layout.holds_exe(exe));
