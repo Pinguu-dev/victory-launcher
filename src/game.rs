@@ -313,6 +313,28 @@ pub fn running_pids(exe: &Path) -> Vec<u32> {
     pids
 }
 
+pub fn has_window(pid: u32) -> bool {
+    use windows_sys::Win32::Foundation::{HWND, LPARAM};
+    use windows_sys::Win32::UI::WindowsAndMessaging::{EnumWindows, GW_OWNER, GetWindow, GetWindowThreadProcessId, IsWindowVisible};
+    struct Search {
+        pid: u32,
+        found: bool,
+    }
+    unsafe extern "system" fn each(hwnd: HWND, lparam: LPARAM) -> windows_sys::core::BOOL {
+        let search = unsafe { &mut *(lparam as *mut Search) };
+        let mut owner = 0u32;
+        unsafe { GetWindowThreadProcessId(hwnd, &mut owner) };
+        if owner == search.pid && unsafe { IsWindowVisible(hwnd) } != 0 && unsafe { GetWindow(hwnd, GW_OWNER) }.is_null() {
+            search.found = true;
+            return 0;
+        }
+        1
+    }
+    let mut search = Search { pid, found: false };
+    unsafe { EnumWindows(Some(each), std::ptr::from_mut(&mut search) as LPARAM) };
+    search.found
+}
+
 pub fn kill(pids: &[u32]) {
     for pid in pids {
         let _ = Command::new("taskkill").args(["/PID", &pid.to_string(), "/T", "/F"]).creation_flags(CREATE_NO_WINDOW).output();

@@ -3,7 +3,7 @@
 const SECTION_NAMES = { picture: "Picture", untested: "Untested" };
 const ADD_ON_KEYS = ["ultimate", "vicecity"];
 const BUSY_UPDATE = ["downloading", "installing", "launcher"];
-const CARD_STATUSES = ["available", "downloading", "installing", "launcher", "waiting", "error", "invalid", "installed"];
+const CARD_STATUSES = ["available", "waiting", "error", "invalid", "installed"];
 const UNDO = `<svg viewBox="0 0 24 24"><path d="M4 9h11a5 5 0 0 1 0 10H9"/><path d="M8 5L4 9l4 4"/></svg>`;
 const ICONS = {
   section: "M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4",
@@ -157,6 +157,20 @@ handlers.exited = message => {
   }
 };
 
+handlers.sleep = message => {
+  document.body.classList.toggle("asleep", !!message.on);
+  if (message.on) {
+    clearInterval(dockTimer);
+    clearInterval(cp.timer);
+    return;
+  }
+  if (cp.active && !cp.finished) {
+    clearInterval(cp.timer);
+    cp.timer = setInterval(compileTick, 1000);
+  }
+  renderDock();
+};
+
 handlers.preload_failed = message => {
   ask(
     "Preload failed",
@@ -200,7 +214,6 @@ async function boot() {
   document.body.classList.remove("booting");
   document.body.classList.add("ready");
   app.booted = true;
-  startCarousel();
   if (app.s.exe_present && app.s.need_dir) setTimeout(openModal, 1100);
 }
 
@@ -261,7 +274,7 @@ function renderBuild() {
   checks.forEach(([label, ok, note], i) => {
     const item = h("li", "check" + (ok ? " ok" : ""));
     item.title = note;
-    item.append(h("i"), h("span", "", label));
+    item.append(h("i"), h("span", "", label), h("small", "", note));
     list.appendChild(item);
     setTimeout(() => item.classList.add("in"), (again ? 80 : 300) + i * 90);
   });
@@ -452,6 +465,7 @@ function setPlay(mode, text) {
   const play = $("#btnPlay");
   play.classList.toggle("busy", mode === "busy");
   play.classList.toggle("running", mode === "running");
+  play.classList.toggle("cancel", mode === "cancel");
   if (mode !== "running") play.classList.remove("holding");
   const label = text || { idle: "PLAY", busy: "STARTING…", running: "HOLD TO STOP" }[mode];
   const lab = $("#playLabel");
@@ -482,11 +496,14 @@ function renderDock() {
     return;
   }
   if (updateBusy()) {
-    setPlay("busy", "UPDATING…");
-    play.disabled = true;
+    const cancellable = ["downloading", "launcher"].includes(app.update.status);
+    setPlay(cancellable ? "cancel" : "busy", cancellable ? "CANCEL" : "INSTALLING…");
+    play.disabled = !cancellable;
     const p = app.progress;
     const pct = p && p.total_bytes ? (p.done_bytes / p.total_bytes) * 100 : 0;
-    setStatus("compiling", "Updating", p && p.file ? p.file : "Preparing the download…", p && p.phase !== "install" ? `${Math.floor(pct)}%` : "");
+    const rate = p && p.phase !== "install" ? downloadRate(p) : null;
+    const meta = p && p.phase !== "install" ? [`${Math.floor(pct)}%`, p.total_bytes ? `${fmtBytes(p.done_bytes)} / ${fmtBytes(p.total_bytes)}` : "", rate ? `${fmtBytes(rate)}/s · ${etaText(rate > 0 ? (p.total_bytes - p.done_bytes) / rate : Infinity)}` : ""].filter(Boolean).join(" · ") : "";
+    setStatus("compiling", app.update.status === "launcher" ? "Updating the launcher" : app.update.build ? `Updating to build ${app.update.build}` : "Updating", p && p.file ? p.file : "Preparing the download…", meta);
     $("#dockBar").style.width = (p && p.phase === "install" ? 100 : pct).toFixed(1) + "%";
     return;
   }
@@ -535,7 +552,6 @@ function openCompile(thenPlay) {
   clearInterval(cp.timer);
   clearInterval(cp.streamTimer);
   cp.timer = setInterval(compileTick, 1000);
-  cp.streamTimer = setInterval(spawnStream, 140);
 }
 
 function closeCompile() {
@@ -973,77 +989,6 @@ function firstSection() {
   return app.s && sections().length ? sections()[0].name : "launch";
 }
 
-const slides = $$(".slide");
-let current = 0, autoTimer = 0, hovering = false;
-function layoutSlides() {
-  const n = slides.length;
-  slides.forEach((slide, i) => {
-    const p = (i - current + n) % n;
-    slide.dataset.pos = p === 0 ? 0 : p === 1 ? 1 : p === n - 1 ? -1 : 2;
-  });
-  $$("#dots button").forEach((d, i) => d.classList.toggle("on", i === current));
-}
-function go(delta) {
-  current = (current + delta + slides.length) % slides.length;
-  layoutSlides();
-  restartAuto();
-}
-function restartAuto() {
-  clearInterval(autoTimer);
-  autoTimer = setInterval(() => { if (!hovering && !document.hidden && !document.body.matches(".settings-open,.compile-open")) go(1); }, 7000);
-}
-function startCarousel() {
-  const dots = $("#dots");
-  slides.forEach((slide, i) => {
-    const d = document.createElement("button");
-    d.addEventListener("click", () => { current = i; layoutSlides(); restartAuto(); });
-    dots.appendChild(d);
-    slide.addEventListener("click", () => { if (slide.dataset.pos === "1") go(1); });
-  });
-  layoutSlides();
-  restartAuto();
-}
-
-function skyline(svg) {
-  let seed = Number(svg.dataset.seed) || 1;
-  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const near = svg.classList.contains("near");
-  const colors = ["#ffcf8a", "#ff7bac", "#7ff3e6", "#ffe3b8"];
-  let out = "", x = 0;
-  while (x < 1000) {
-    const w = 40 + rnd() * (near ? 80 : 60);
-    const hgt = (near ? 60 : 90) + rnd() * (near ? 170 : 200);
-    const y = 300 - hgt;
-    out += `<rect class="bld" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${(w - 3).toFixed(1)}" height="${hgt.toFixed(1)}"/>`;
-    if (rnd() > .65) out += `<rect class="bld" x="${(x + w / 2 - 2).toFixed(1)}" y="${(y - 18).toFixed(1)}" width="3" height="18"/>`;
-    for (let wy = y + 10; wy < 290; wy += 13) {
-      for (let wx = x + 7; wx < x + w - 10; wx += 10) {
-        if (rnd() < (near ? .14 : .22)) {
-          const c = colors[Math.floor(rnd() * colors.length)];
-          const tw = rnd() < .12 ? ` class="win" style="animation-delay:${(-rnd() * 4).toFixed(2)}s"` : "";
-          out += `<rect${tw} x="${wx.toFixed(1)}" y="${wy.toFixed(1)}" width="4" height="6" fill="${c}" opacity="${near ? .9 : .55}"/>`;
-        }
-      }
-    }
-    x += w;
-  }
-  svg.innerHTML = out;
-}
-
-function ambientClock(fps) {
-  let last = performance.now();
-  setInterval(() => {
-    const now = performance.now();
-    const dt = now - last;
-    last = now;
-    for (const a of document.getAnimations()) {
-      if (!(a instanceof CSSAnimation) || a.effect.getTiming().iterations !== Infinity) continue;
-      if (a.playbackRate !== 0) a.playbackRate = 0;
-      if (a.playState === "running") a.currentTime += dt;
-    }
-  }, 1000 / fps);
-}
-
 window.beforeClose = () => {
   if (updateBusy()) {
     ask("Update running", "Closing now interrupts the update. The current install stays usable; the update continues at the next start.", "Close anyway", () => send("close"));
@@ -1057,11 +1002,6 @@ window.beforeClose = () => {
 };
 
 setupChrome();
-$$(".skyline").forEach(skyline);
-$("#prev").addEventListener("click", () => go(-1));
-$("#next").addEventListener("click", () => go(1));
-$("#carousel").addEventListener("mouseenter", () => { hovering = true; });
-$("#carousel").addEventListener("mouseleave", () => { hovering = false; });
 $("#btnSettings").addEventListener("click", () => openSettings(firstSection()));
 $("#btnOptions").addEventListener("click", () => openSettings("launch"));
 $("#btnTune").addEventListener("click", () => openSettings("launch"));
@@ -1114,16 +1054,13 @@ document.addEventListener("keydown", e => {
     if (body.contains("compile-open")) return hideCompile();
   }
   if (e.ctrlKey && e.key.toLowerCase() === "f" && body.contains("settings-open")) { e.preventDefault(); $("#search").focus(); }
-  if (app.booted && !document.body.matches(".settings-open,.modal-open,.compile-open") && e.target.tagName !== "INPUT") {
-    if (e.key === "ArrowRight") go(1);
-    if (e.key === "ArrowLeft") go(-1);
-  }
 });
 window.addEventListener("focus", () => { if (app.booted) send("state"); });
 
 const play = $("#btnPlay");
 let holdTimer = 0;
 play.addEventListener("click", () => {
+  if (play.classList.contains("cancel")) return send("cancel_update");
   if (!app.s || app.running || updateBusy() || play.classList.contains("busy")) return;
   if (app.s.exe_present && app.s.need_dir) return openModal();
   setPlay("busy");
@@ -1144,7 +1081,6 @@ play.addEventListener("pointerdown", () => {
 play.addEventListener("pointerup", endHold);
 play.addEventListener("pointerleave", endHold);
 
-ambientClock(60);
 send("shown");
 setTimeout(() => {
   step("Starting up", 8);

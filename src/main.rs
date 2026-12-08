@@ -44,6 +44,7 @@ const STYLE: &str = include_str!("../ui/style.css");
 const COMMON_JS: &str = include_str!("../ui/common.js");
 const CLIENT_JS: &str = include_str!("../ui/app.js");
 const PUBLISHER_JS: &str = include_str!("../ui/publisher.js");
+const BACKGROUND: &[u8] = include_bytes!("../ui/bg.webp");
 
 enum UserEvent {
     Ipc(String),
@@ -98,6 +99,8 @@ struct App {
     prepare_counter: u64,
     publisher_busy: bool,
     shown: bool,
+    minimized: bool,
+    minimize_for: Option<(u32, Instant)>,
     born: Instant,
     exit: bool,
 }
@@ -122,10 +125,14 @@ fn main() {
         Mode::Client => "Pinguu Launcher",
         Mode::Publisher => "Pinguu Launcher – Publish update",
     };
+    let size = match mode {
+        Mode::Client => LogicalSize::new(1000.0, 600.0),
+        Mode::Publisher => LogicalSize::new(1280.0, 780.0),
+    };
     let window = WindowBuilder::new()
         .with_title(title)
         .with_window_icon(Icon::from_resource(1, None).ok())
-        .with_inner_size(LogicalSize::new(1280.0, 780.0))
+        .with_inner_size(size)
         .with_resizable(false)
         .with_decorations(false)
         .with_undecorated_shadow(true)
@@ -159,6 +166,8 @@ fn main() {
         prepare_counter: 0,
         publisher_busy: false,
         shown: false,
+        minimized: false,
+        minimize_for: None,
         born: Instant::now(),
         exit: false,
     };
@@ -168,13 +177,17 @@ fn main() {
         match event {
             Event::UserEvent(user) => app.on_event(user),
             Event::WindowEvent { event: WindowEvent::CloseRequested, .. } => app.exit = true,
+            Event::WindowEvent { event: WindowEvent::Resized(_) | WindowEvent::Focused(_), .. } => app.sync_minimized(),
             _ => {}
         }
         if !app.shown && app.born.elapsed() > Duration::from_millis(2500) {
             app.show();
         }
+        app.minimize_when_game_shows();
         *control_flow = if app.exit {
             ControlFlow::Exit
+        } else if app.minimize_for.is_some() {
+            ControlFlow::WaitUntil(Instant::now() + Duration::from_millis(250))
         } else if app.shown {
             ControlFlow::Wait
         } else {
@@ -205,17 +218,18 @@ fn build_webview(context: &mut WebContext, window: &Window, proxy: EventLoopProx
 }
 
 fn serve(request: Request<Vec<u8>>, mode: Mode) -> Response<Cow<'static, [u8]>> {
-    let (body, kind) = match request.uri().path() {
-        "/style.css" => (STYLE, "text/css"),
-        "/common.js" => (COMMON_JS, "text/javascript"),
-        "/app.js" => (CLIENT_JS, "text/javascript"),
-        "/publisher.js" => (PUBLISHER_JS, "text/javascript"),
-        _ if mode == Mode::Publisher => (PUBLISHER_HTML, "text/html"),
-        _ => (CLIENT_HTML, "text/html"),
+    let (body, kind): (&'static [u8], &str) = match request.uri().path() {
+        "/style.css" => (STYLE.as_bytes(), "text/css"),
+        "/common.js" => (COMMON_JS.as_bytes(), "text/javascript"),
+        "/app.js" => (CLIENT_JS.as_bytes(), "text/javascript"),
+        "/publisher.js" => (PUBLISHER_JS.as_bytes(), "text/javascript"),
+        "/bg.webp" => (BACKGROUND, "image/webp"),
+        _ if mode == Mode::Publisher => (PUBLISHER_HTML.as_bytes(), "text/html"),
+        _ => (CLIENT_HTML.as_bytes(), "text/html"),
     };
     Response::builder()
         .header(CONTENT_TYPE, kind)
-        .body(Cow::Borrowed(body.as_bytes()))
+        .body(Cow::Borrowed(body))
         .expect("response")
 }
 
@@ -263,7 +277,10 @@ impl App {
             "drag" => {
                 let _ = self.window.drag_window();
             }
-            "minimize" => self.window.set_minimized(true),
+            "minimize" => {
+                self.window.set_minimized(true);
+                self.sync_minimized();
+            }
             "close" => self.exit = true,
             "log" => config::log(&self.layout, &text("text")),
             _ if self.mode == Mode::Publisher => self.handle_publisher(&message),
@@ -429,6 +446,9 @@ impl App {
             let _ = proxy.send_event(UserEvent::Session(id, event));
         }) {
             Ok(pid) => {
+                if kind == Kind::Play {
+                    self.minimize_for = Some((pid, Instant::now()));
+                }
                 self.session = Some(Session { id, kind, pid, started: Instant::now(), then_play, fingerprint, cancelled: false });
                 self.emit(json!({ "type": "launched", "kind": kind, "pid": pid, "then_play": then_play }));
             }
@@ -465,6 +485,10 @@ impl App {
             SessionEvent::Progress(progress) => self.emit(json!({ "type": "preload_progress", "made": progress.made, "of": progress.of, "listed": progress.listed })),
             SessionEvent::Ended { code, seconds, preload_done } => {
                 let Some(session) = self.session.take() else { return };
+                if kind == Kind::Play {
+                    self.minimize_for = None;
+                    self.bring_back();
+                }
                 let success = kind == Kind::Preload && preload_done && code == 0;
                 if success && !session.fingerprint.is_empty() {
                     self.config.preload_fingerprint = session.fingerprint.clone();
@@ -838,6 +862,42 @@ impl App {
             self.window.set_focus();
             let _ = self.webview.set_visible(true);
             let _ = self.webview.focus();
+        }
+    }
+
+    fn sync_minimized(&mut self) {
+        if !self.shown {
+            return;
+        }
+        let minimized = self.window.is_minimized();
+        if minimized == self.minimized {
+            return;
+        }
+        self.minimized = minimized;
+        let _ = self.webview.set_visible(!minimized);
+        self.emit(json!({ "type": "sleep", "on": minimized }));
+    }
+
+    fn minimize_when_game_shows(&mut self) {
+        let Some((pid, since)) = self.minimize_for else { return };
+        if since.elapsed() > Duration::from_secs(180) {
+            self.minimize_for = None;
+            return;
+        }
+        if game::has_window(pid) {
+            self.minimize_for = None;
+            if !self.minimized {
+                self.window.set_minimized(true);
+                self.sync_minimized();
+            }
+        }
+    }
+
+    fn bring_back(&mut self) {
+        if self.minimized {
+            self.window.set_minimized(false);
+            self.sync_minimized();
+            self.window.set_focus();
         }
     }
 

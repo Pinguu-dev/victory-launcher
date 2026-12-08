@@ -6,7 +6,7 @@
 <title>Pinguu Launcher</title>
 <link rel="stylesheet" href="style.css">
 </head>
-<body class="booting">
+<body class="booting client">
 <svg width="0" height="0" class="defs" aria-hidden="true">
   <defs>
     <linearGradient id="g-sun" x1="0" y1="0" x2="0" y2="1">
@@ -25,29 +25,16 @@
       <rect y="73" width="100" height="5" fill="#000"/>
       <rect y="83" width="100" height="6" fill="#000"/>
     </mask>
-    <symbol id="palm" viewBox="0 0 200 300">
-      <path d="M96 300C98 240 104 170 118 110L127 112C115 172 109 242 109 300Z"/>
-      <path d="M122 108C90 80 50 82 14 112C52 92 88 94 122 114Z"/>
-      <path d="M122 108C100 70 70 48 30 50C70 62 98 82 119 114Z"/>
-      <path d="M122 108C124 70 140 38 172 22C150 52 136 78 127 112Z"/>
-      <path d="M122 108C152 84 186 88 200 120C176 102 150 102 124 115Z"/>
-      <path d="M122 108C148 116 170 140 176 180C162 148 142 128 120 117Z"/>
-      <path d="M122 108C96 118 76 142 68 180C86 148 104 128 125 117Z"/>
-      <path d="M122 108C110 74 110 40 126 8C122 44 126 76 128 108Z"/>
-    </symbol>
     <symbol id="mark" viewBox="0 0 100 100">
       <circle cx="50" cy="50" r="46" fill="url(#g-sun)" mask="url(#m-sun)"/>
       <path d="M33 26h21c11 0 18 7 18 16s-7 16-18 16h-9v18H33zM45 37v10h8c3.6 0 5.6-2 5.6-5s-2-5-5.6-5z" fill="#0a0910" fill-rule="evenodd" opacity=".92"/>
-    </symbol>
-    <symbol id="sunball" viewBox="0 0 100 100">
-      <circle cx="50" cy="50" r="46" fill="url(#g-sun)" mask="url(#m-sun)"/>
     </symbol>
   </defs>
 </svg>
 
 <div id="bg" aria-hidden="true">
-  <i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i>
-  <i class="grain"></i>
+  <div class="bg-photo"></div>
+  <div class="bg-vignette"></div>
 </div>
 
 <header class="titlebar" data-drag>
@@ -75,147 +62,70 @@
 </header>
 
 <section id="splash">
-  <div class="splash-scene">
-    <div class="splash-sun"><svg viewBox="0 0 100 100"><use href="#sunball"/></svg></div>
-    <svg class="splash-palm p1"><use href="#palm"/></svg>
-    <svg class="splash-palm p2"><use href="#palm"/></svg>
-  </div>
   <div class="splash-logo">
     <svg class="splash-mark"><use href="#mark"/></svg>
     <h1><em>PIN</em>GUU</h1>
-    <p>Rookery. Native. Ready.</p>
   </div>
-  <div class="splash-progress">
+  <div class="splash-progress glass">
     <div class="sp-row"><span id="spStep">Starting up</span><span id="spPct">0%</span></div>
     <div class="bar"><i id="spBar"></i></div>
   </div>
 </section>
 
 <main id="main">
-  <aside class="col-left">
-    <div class="panel build-card reveal" style="--d:0">
-      <div class="build-top">
-        <div class="build-badge"><svg><use href="#mark"/></svg></div>
-        <div class="build-id">
-          <span class="eyebrow">Your build</span>
-          <b id="buildName">Pinguu Rookery</b>
-          <small id="buildMeta">–</small>
-        </div>
+  <div class="glass update-card" id="updateCard" data-status="idle">
+    <div class="upd-row">
+      <div class="upd-icon"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 20h14"/></svg></div>
+      <div class="upd-text">
+        <b id="updTitle">Updates</b>
+        <span id="updSub"></span>
       </div>
-      <button class="update-line" id="updLine" data-status="idle" title="Check for updates">
-        <svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>
-        <span id="updLineText">Checking for updates…</span>
-      </button>
-      <ul class="checks" id="checkList"></ul>
-    </div>
-    <div class="panel quick reveal" style="--d:1">
-      <div class="panel-head"><h2>Quick settings</h2><span class="saved-dot" id="quickSaved">Saved</span></div>
-      <div id="quickList"></div>
-      <button class="ghost wide" id="btnAll">
-        <svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
-        All game settings
-      </button>
-    </div>
-  </aside>
-
-  <section class="stage">
-    <div class="panel update-card" id="updateCard" data-status="idle">
-      <div class="upd-row">
-        <div class="upd-icon"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 20h14"/></svg></div>
-        <div class="upd-text">
-          <b id="updTitle">Updates</b>
-          <span id="updSub"></span>
-        </div>
-        <div class="upd-actions">
-          <button class="ghost small" id="btnUpdateCancel" hidden>Cancel</button>
-          <button class="primary small" id="btnUpdate" hidden>Update</button>
-        </div>
-      </div>
-      <div class="upd-progress" id="updProgress" hidden>
-        <div class="bar"><i id="updBar"></i></div>
-        <div class="row-small"><span id="updFile"></span><span id="updEta"></span></div>
-      </div>
-      <pre class="upd-notes selectable" id="updNotes" hidden></pre>
-    </div>
-
-    <div class="stage-head reveal" style="--d:1">
-      <h2>Highlights</h2>
-      <div class="dots" id="dots"></div>
-      <div class="arrows">
-        <button id="prev" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M14.5 6l-6 6 6 6"/></svg></button>
-        <button id="next" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6"/></svg></button>
+      <div class="upd-actions">
+        <button class="ghost small" id="btnUpdateCancel" hidden>Cancel</button>
+        <button class="primary small" id="btnUpdate" hidden>Update</button>
       </div>
     </div>
+    <div class="upd-progress" id="updProgress" hidden>
+      <div class="bar"><i id="updBar"></i></div>
+      <div class="row-small"><span id="updFile"></span><span id="updEta"></span></div>
+    </div>
+    <pre class="upd-notes selectable" id="updNotes" hidden></pre>
+  </div>
 
-    <div class="carousel reveal" style="--d:2" id="carousel">
-      <div class="track">
-        <article class="slide s-sunset">
-          <div class="scene">
-            <div class="sky"></div>
-            <div class="sun"><svg viewBox="0 0 100 100"><use href="#sunball"/></svg></div>
-            <div class="sea"><i></i><i></i><i></i><i></i><i></i><i></i></div>
-            <svg class="palm pl"><use href="#palm"/></svg>
-            <svg class="palm pr"><use href="#palm"/></svg>
-            <svg class="palm pr2"><use href="#palm"/></svg>
-          </div>
-          <div class="caption">
-            <span class="tag">In game · F10</span>
-            <h3>One set of settings</h3>
-            <p>Game settings here and the F10 menu in the game edit the same settings.ini. Change it where you like.</p>
-          </div>
-          <kbd class="key">F10</kbd>
-        </article>
-
-        <article class="slide s-neon">
-          <div class="scene">
-            <div class="sky"></div>
-            <div class="moon"></div>
-            <svg class="skyline far" viewBox="0 0 1000 300" preserveAspectRatio="none" data-seed="7"></svg>
-            <svg class="skyline near" viewBox="0 0 1000 300" preserveAspectRatio="none" data-seed="19"></svg>
-            <div class="neon n1"></div>
-            <div class="neon n2"></div>
-            <div class="street"></div>
-          </div>
-          <div class="caption">
-            <span class="tag">Always current</span>
-            <h3>Updates by themselves</h3>
-            <p>Every new build arrives on its own. The launcher only downloads the files that changed and keeps your saves, settings and shader cache.</p>
-          </div>
-          <kbd class="key">UP</kbd>
-        </article>
-
-        <article class="slide s-drive">
-          <div class="scene">
-            <div class="sky"></div>
-            <div class="sun small"><svg viewBox="0 0 100 100"><use href="#sunball"/></svg></div>
-            <svg class="hills" viewBox="0 0 1000 200" preserveAspectRatio="none"><path d="M0 200V120C80 90 160 70 260 96S420 60 520 80 700 40 800 70 940 60 1000 80V200Z"/></svg>
-            <div class="ground"></div>
-            <div class="road"><i class="lines"></i></div>
-            <svg class="palm r1"><use href="#palm"/></svg>
-            <svg class="palm r2"><use href="#palm"/></svg>
-            <svg class="palm r3"><use href="#palm"/></svg>
-            <svg class="palm r4"><use href="#palm"/></svg>
-          </div>
-          <div class="caption">
-            <span class="tag">Smooth from the start</span>
-            <h3>Preload your shaders</h3>
-            <p>After every new build the launcher builds each pipeline before the game starts, so you play without hitches.</p>
-          </div>
-          <kbd class="key">FX</kbd>
-        </article>
+  <section class="glass hero reveal" style="--d:0">
+    <div class="hero-id">
+      <div class="build-badge"><svg><use href="#mark"/></svg></div>
+      <div class="build-id">
+        <span class="eyebrow">Your build</span>
+        <b id="buildName">Pinguu Rookery</b>
+        <small id="buildMeta">–</small>
       </div>
     </div>
-
-    <div class="preset reveal" style="--d:3">
-      <div class="chips" id="chips"></div>
-      <button class="ghost" id="btnTune">
-        <svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
-        Customize
-      </button>
-    </div>
+    <div class="chips" id="chips"></div>
+    <button class="update-line" id="updLine" data-status="idle" title="Check for updates">
+      <svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>
+      <span id="updLineText">Checking for updates…</span>
+    </button>
   </section>
 
-  <footer class="dock reveal" style="--d:4">
+  <section class="glass system reveal" style="--d:1">
+    <div class="panel-head">
+      <h2>System</h2>
+      <button class="link small" id="btnTune">Launch options</button>
+    </div>
+    <ul class="checks" id="checkList"></ul>
+  </section>
+
+  <section class="glass quick reveal" style="--d:2">
+    <div class="panel-head"><h2>Quick settings</h2><span class="saved-dot" id="quickSaved">Saved</span></div>
+    <div id="quickList"></div>
+    <button class="ghost wide" id="btnAll">
+      <svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+      All game settings
+    </button>
+  </section>
+
+  <footer class="glass dock reveal" style="--d:3">
     <div class="status" id="status" data-state="idle">
       <div class="st-row">
         <div class="st-title"><i class="live"></i><span id="stTitle">Ready to play</span></div>
@@ -227,25 +137,23 @@
         <span id="stRight"></span>
       </div>
     </div>
-    <button class="ghost tall" id="btnPreload" title="Build every shader and pipeline now">
+    <button class="icon-btn" id="btnPreload" title="Preload shaders: build every shader and pipeline now">
       <svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>
-      <span>Preload<br><small>shaders</small></span>
     </button>
     <button class="icon-btn" id="btnFolder" title="Open the install folder">
       <svg viewBox="0 0 24 24"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4.6l2 2h8.4A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/></svg>
     </button>
     <button class="play" id="btnPlay">
       <span class="play-fill"></span>
-      <span class="play-shine"></span>
       <span class="play-label" id="playLabel"><b>PLAY</b></span>
-      <svg class="play-arrow" viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
+      <svg class="play-arrow" viewBox="0 0 24 24"><path d="M7 4.8v14.4a1 1 0 0 0 1.5.86l12-7.2a1 1 0 0 0 0-1.72l-12-7.2A1 1 0 0 0 7 4.8z"/></svg>
     </button>
   </footer>
 </main>
 
 <div id="scrim"></div>
 
-<section id="settings" aria-hidden="true">
+<section id="settings" class="glass-strong" aria-hidden="true">
   <aside class="set-side">
     <div class="set-title">
       <span class="eyebrow" id="setEyebrow">settings.ini</span>
@@ -277,12 +185,8 @@
 </section>
 
 <section id="compile" aria-hidden="true">
-  <div class="cp-scene">
-    <div class="cp-sun"><svg viewBox="0 0 100 100"><use href="#sunball"/></svg></div>
-    <div class="cp-grid"></div>
-    <div class="cp-stream" id="stream"></div>
-  </div>
-  <div class="cp-card">
+  <div class="cp-stream" id="stream"></div>
+  <div class="cp-card glass-strong">
     <div class="cp-head">
       <span class="eyebrow">Shader preload</span>
       <h2 id="cpTitle">Getting ready</h2>
@@ -316,7 +220,7 @@
     </div>
     <pre class="cp-log" id="cpLog"></pre>
     <div class="cp-actions">
-      <span class="cp-note">After a translator change this can take 15 minutes or more. Everything finished is kept; a stopped preload continues from here.</span>
+      <span class="cp-note">After a translator change this can take 15 minutes or more. Finished work is kept; a stopped preload continues from here.</span>
       <button class="link" id="cpHide">Run in background</button>
       <button class="ghost danger" id="cpCancel">Cancel</button>
     </div>
@@ -324,7 +228,7 @@
 </section>
 
 <div id="modal" class="dialog" aria-hidden="true">
-  <div class="modal-card">
+  <div class="modal-card glass-strong">
     <svg class="modal-mark"><use href="#mark"/></svg>
     <h3>Choose the game folder</h3>
     <p>The folder that holds <code>game_scarlett_master.exe</code>.</p>
@@ -341,7 +245,7 @@
 </div>
 
 <div id="confirm" class="dialog" aria-hidden="true">
-  <div class="modal-card small">
+  <div class="modal-card small glass-strong">
     <h3 id="cfTitle">Are you sure?</h3>
     <p id="cfText"></p>
     <div class="modal-actions">
